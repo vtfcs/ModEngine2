@@ -30,7 +30,7 @@ long __stdcall hooked_D3D11Present(IDXGISwapChain* swap_chain, UINT sync_interva
     return original_D3D11Present(swap_chain, sync_interval, flags);
 }
 
-std::string allocator_table_aob = util::hex_string(
+const auto allocator_table_aob = util::hex_aob(
     "00 00 00 60 00 00 00 00"
     "00 00 00 60 00 00 00 00"
     "00 00 00 04 00 00 00 00"
@@ -48,14 +48,18 @@ void increase_fmod_allocation_limits(uintptr_t addr)
 
 void ModEngineBaseExtension::on_attach()
 {
+    // static constexpr ptrdiff_t HARD_OFFSET_FEXCEPT_FILTER = 0x1FF2A2F;
+    static constexpr ptrdiff_t HARD_OFFSET_PANIC_MODE = 0x4658A18;
+    // unused, scanned with offset
+    const auto exception_filter_aob = util::hex_aob("cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc");
     // increase default heap sizes
     register_patch(DS3 | SEKIRO, allocator_table_aob, increase_fmod_allocation_limits);
 
     // nop call to SetUnhandledExceptionFilter
-    register_patch(DS3, util::rva2addr(0x1FF2A2F), replace_with<unsigned char>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
+    register_patch(DS3, exception_filter_aob, 0x0C, replace_with<unsigned char>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
-    register_patch(DS3, util::rva2addr(0x4658A18), replace_with<uint32_t>({ 0x02 }));
+    register_patch(DS3, util::rva2addr(HARD_OFFSET_PANIC_MODE), replace_with<uint32_t>({ 0x02 }));
 
 // TODO: Make this a define based feature flag?
 #if 0

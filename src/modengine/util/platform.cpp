@@ -6,7 +6,7 @@ namespace modengine::util {
 std::filesystem::path system_directory()
 {
     TCHAR system_folder[MAX_PATH + 1];
-    if (!GetSystemDirectory(system_folder, MAX_PATH)) {
+    if (!GetSystemDirectory(system_folder, MAX_PATH + 1)) {
         throw std::runtime_error("GetSystemDirectory(..., MAX_PATH) failed");
     }
 

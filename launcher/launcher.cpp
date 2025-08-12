@@ -30,42 +30,48 @@ struct LaunchTargetParams {
 enum LaunchTarget {
     AUTODETECT,
     DS3,
+    SEKIRO,
     ELDEN_RING,
     ARMORED_CORE_6,
 };
 
 static std::map<LaunchTarget, LaunchTargetParams> launch_targets {
     { DS3, { L"374320", L"Game/DarkSoulsIII.exe", L"config_darksouls3.toml" } },
+    { SEKIRO, { L"814380", L"sekiro.exe", L"config_sekiro.toml" } },
     { ELDEN_RING, { L"1245620", L"Game/eldenring.exe", L"config_eldenring.toml" } },
     { ARMORED_CORE_6, { L"1888160", L"Game/armoredcore6.exe", L"config_armoredcore6.toml" } }
 };
 
 static std::map<std::string, LaunchTarget> launch_target_names {
     { "ds3", DS3 },
+    { "sdt", SEKIRO },
     { "er", ELDEN_RING },
     { "ac6", ARMORED_CORE_6 },
 };
 
 static std::map<std::string, LaunchTarget> exe_names {
     { "DarkSoulsIII.exe", DS3 },
+    { "sekiro.exe", SEKIRO },
     { "eldenring.exe", ELDEN_RING },
     { "armoredcore6.exe", ARMORED_CORE_6 },
 };
+
+static constexpr DWORD MAX_PATH_NULL = MAX_PATH + 1;
 
 namespace platform {
 std::wstring get_env_var(const std::wstring& name)
 {
     size_t buffer_size = GetEnvironmentVariableW(name.c_str(), nullptr, 0);
-    auto* buffer = new wchar_t[buffer_size + 1];
+    auto buffer = new wchar_t[buffer_size];
 
     std::wstring value;
 
     if (buffer_size > 0) {
-        size_t len = GetEnvironmentVariableW(name.c_str(), &buffer[0], buffer_size + 1);
+        size_t len = GetEnvironmentVariableW(name.c_str(), &buffer[0], buffer_size);
         value.append(buffer, len);
     }
 
-    delete buffer;
+    delete[] buffer;
 
     return value;
 }
@@ -77,8 +83,8 @@ void set_env_var(const std::wstring& name, const std::wstring& value)
 
 fs::path get_launcher_directory()
 {
-    wchar_t buffer[MAX_PATH];
-    size_t buffer_size = GetModuleFileNameW(nullptr, &buffer[0], MAX_PATH);
+    wchar_t buffer[MAX_PATH_NULL];
+    size_t buffer_size = GetModuleFileNameW(NULL, &buffer[0], MAX_PATH_NULL);
 
     fs::path path = fs::current_path();
 
@@ -210,10 +216,11 @@ int main()
     std::wstring cmd_str = app_cmd.native();
     size_t cmd_len = cmd_str.length();
 
-    auto *cmd = new wchar_t[cmd_len + 1];
+    auto cmd = new wchar_t[cmd_len + 1];
     cmd[cmd_len] = 0;
 
-    wcscpy_s(cmd, cmd_len, cmd_str.c_str());
+    // wcscpy_s(cmd, cmd_len, cmd_str.c_str());
+    std::memcpy(cmd, cmd_str.c_str(), cmd_len * sizeof(cmd_str[0]));
 
     auto proc_flags = 0;
     bool success = DetourCreateProcessWithDllW(

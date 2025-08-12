@@ -61,16 +61,21 @@ private:
 
 class ScannedPatch : public Patch {
 public:
-    ScannedPatch(std::string_view signature, std::function<void(uintptr_t)> replacement_callback)
-        : m_signature(signature)
+    ScannedPatch(const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replacement_callback)
+        : m_pattern(pattern)
+        , m_offset(offset)
         , m_replacement_callback(replacement_callback)
-    {
-    }
+    { }
+
+    ScannedPatch(const ScanPattern& pattern, std::function<void(uintptr_t)> replacement_callback)
+        : ScannedPatch(pattern, 0, replacement_callback)
+    { }
 
     bool apply(MemoryScanner& scanner) override;
 
 private:
-    std::string m_signature;
+    ScanPattern m_pattern;
+    int64_t m_offset;
     std::function<void(uintptr_t)> m_replacement_callback;
 };
 }

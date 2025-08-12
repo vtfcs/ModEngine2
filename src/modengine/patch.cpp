@@ -1,19 +1,44 @@
+
+#include <Windows.h>
+#include <spdlog/spdlog.h>
+
 #include "patch.h"
 
 namespace modengine {
 
-bool ScannedPatch::apply(modengine::MemoryScanner& scanner)
-{
-    return scanner.replace(m_signature, m_replacement_callback);
+bool ScannedPatch::apply(MemoryScanner& scanner) {
+    auto loc = scanner.find(m_pattern);
+
+    spdlog::debug("Applying patch with signature {}", m_pattern.signature);
+
+    if (!loc) {
+        spdlog::error("Could not find pattern {}", m_pattern.signature);
+        return false;
+    }
+
+    spdlog::debug("Found address at 0x{0:08x}", loc->first);
+
+    m_replacement_callback(loc->first + m_offset);
+    return true;
 }
 
-bool FixedPatch::apply(MemoryScanner& scanner)
-{
-    return scanner.replace_at(m_location, m_replacement_callback);
+bool FixedPatch::apply(MemoryScanner& scanner) {
+
+    spdlog::debug("Applying patch at address 0x{0:08x}", m_location);
+
+    DWORD original_protection;
+
+    if (!VirtualProtect((void*)m_location, 0x1000 /* PAGE_SIZE */, PAGE_EXECUTE_READWRITE, &original_protection)) {
+        throw std::runtime_error("Unable to change process memory protection flags");
+    }
+
+    m_replacement_callback(m_location);
+    VirtualProtect((void*)m_location, 0x1000, original_protection, &original_protection);
+
+    return true;
 }
 
-std::function<void(uintptr_t)> replace_with(std::string input)
-{
+std::function<void(uintptr_t)> replace_with(std::string input) {
     return replace_with(input.cbegin(), input.cend());
 }
 }

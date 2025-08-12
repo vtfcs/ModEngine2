@@ -24,13 +24,15 @@ std::shared_ptr<ModEngine> modengine::mod_engine_global;
 Hook<fnEntry> hooked_entrypoint;
 HookSet entry_hook_set;
 
+static constexpr DWORD MAX_PATH_NULL = MAX_PATH + 1;
+
 int WINAPI modengine_entrypoint(void)
 {
-    wchar_t dll_filename[MAX_PATH + 1];
+    wchar_t dll_filename[MAX_PATH_NULL];
 
     // Grab the path to the modengine2.dll file, so we can locate the global
     // configuration from here if it exists.
-    if (!GetModuleFileNameW(modengine_instance, dll_filename, MAX_PATH)) {
+    if (!GetModuleFileNameW(modengine_instance, dll_filename, MAX_PATH_NULL)) {
         return false;
     }
 
@@ -39,11 +41,11 @@ int WINAPI modengine_entrypoint(void)
         modengine_path = modengine_path.parent_path();
     }
 
-    wchar_t game_filename[MAX_PATH + 1];
+    wchar_t game_filename[MAX_PATH_NULL];
 
     // Also get the path to the game executable, to support legacy use-cases of putting
     // mods in the game folder.
-    if (!GetModuleFileNameW(nullptr, game_filename, MAX_PATH)) {
+    if (!GetModuleFileNameW(nullptr, game_filename, MAX_PATH_NULL)) {
         return false;
     }
 
@@ -100,6 +102,7 @@ int WINAPI modengine_entrypoint(void)
         settings_status.found_local_config,
         settings_status.found_global_config);
     info("Main thread ID: {}", GetCurrentThreadId());
+    debug("Base address: 0x{0:08x}", (uintptr_t)GetModuleHandle(NULL));
 
     mod_engine_global.reset(new ModEngine { *game_info, settings, config });
 

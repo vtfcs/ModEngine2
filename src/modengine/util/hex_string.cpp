@@ -64,6 +64,8 @@ ScanPattern hex_aob(const char* input)
         index++;
     }
 
+    result.signature = input;
+
     result.pattern = output.str();
     return result;
 }

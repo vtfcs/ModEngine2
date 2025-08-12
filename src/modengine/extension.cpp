@@ -19,10 +19,16 @@ void ModEngineExtensionConnectorV1::register_hook(GameType type, ScannedHook<Gen
     }
 }
 
-void ModEngineExtensionConnectorV1::register_patch(GameType type, const std::string_view& signature, std::function<void(uintptr_t)> replace_callback)
+void ModEngineExtensionConnectorV1::register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback)
 {
     if (m_mod_engine->game_info().is_supported(type)) {
-        m_mod_engine->m_patches.push_back(std::unique_ptr<Patch>(new ScannedPatch(signature, replace_callback)));
+        m_mod_engine->m_patches.push_back(std::make_unique<ScannedPatch>(pattern, replace_callback));
+    }
+}
+
+void ModEngineExtensionConnectorV1::register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback) {
+    if (m_mod_engine->game_info().is_supported(type)) {
+        m_mod_engine->m_patches.push_back(std::make_unique<ScannedPatch>(pattern, offset, replace_callback));
     }
 }
 
@@ -34,7 +40,7 @@ void ModEngineExtensionConnectorV1::install_hooks()
 void ModEngineExtensionConnectorV1::register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback)
 {
     if (m_mod_engine->game_info().is_supported(type)) {
-        m_mod_engine->m_patches.push_back(std::unique_ptr<Patch>(new FixedPatch(addr, replace_callback)));
+        m_mod_engine->m_patches.push_back(std::make_unique<FixedPatch>(addr, replace_callback));
     }
 }
 

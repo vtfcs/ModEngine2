@@ -40,8 +40,8 @@ using std::filesystem::path;
 
 std::optional<GameInfo> GameInfo::from_current_module()
 {
-    WCHAR exe_path[MAX_PATH];
-    auto exe_path_len = GetModuleFileNameW(nullptr, exe_path, MAX_PATH);
+    WCHAR exe_path[MAX_PATH + 1];
+    auto exe_path_len = GetModuleFileNameW(NULL, exe_path, MAX_PATH + 1);
 
     if (exe_path_len == 0) {
         throw std::runtime_error("Unable to determine EXE file of running game");

@@ -56,6 +56,7 @@ add_library(modengine2 SHARED
         modengine/ext/profiling/main_loop.cpp
         modengine/ext/profiling/thread_hooks.cpp
         modengine/ext/scylla/scyllahide_extension.cpp
+        modengine/ext/hoodie/hoodie_patcher_extension.cpp
         modengine/util/hex_string.cpp
         modengine/util/platform.cpp
         ${IMGUI_SRC}

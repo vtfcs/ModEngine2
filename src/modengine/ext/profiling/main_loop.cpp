@@ -5,13 +5,15 @@
 
 namespace modengine::ext {
 
+static constexpr ptrdiff_t HARD_OFFSET_MAIN_LOOP = 0xEDAADC;
+
 using namespace spdlog;
-Hook<decltype(&tMainLoop)> hooked_MainLoop { util::rva2addr(0xEDAAE0), tMainLoop };
+Hook<decltype(&tMainLoop)>* hooked_MainLoop = new Hook<decltype(&tMainLoop)>(util::rva2addr(HARD_OFFSET_MAIN_LOOP), tMainLoop);
 
 INT __cdecl tMainLoop(uint64_t a, uint64_t b, uint64_t c, uint64_t d)
 {
 //    OPTICK_FRAME("MainThread");
-    return hooked_MainLoop.original(a, b, c, d);
+    return hooked_MainLoop->original(a, b, c, d);
 }
 
 }

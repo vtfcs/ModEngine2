@@ -7,6 +7,7 @@
 #include "modengine/ext/mod_loader/mod_loader_extension.h"
 #include "modengine/ext/profiling/profiling_extension.h"
 #include "modengine/ext/scylla/scyllahide_extension.h"
+#include "modengine/ext/hoodie/hoodie_patcher_extension.h"
 
 #include <sol_ImGui.h>
 #include <fstream>
@@ -28,7 +29,8 @@ ModEngine::ModEngine(GameInfo game, Settings settings, ModEngineConfig config)
     m_extensions.register_builtin_extension<ModEngineBaseExtension>();
     //m_extensions.register_builtin_extension<DebugMenuDS3Extension>();
     m_extensions.register_builtin_extension<ModLoaderExtension>();
-    m_extensions.register_builtin_extension<ProfilingExtension>();
+    m_extensions.register_builtin_extension<HoodiePatcherExtension>();
+    // m_extensions.register_builtin_extension<ProfilingExtension>();
     m_extensions.register_builtin_extension<ScyllaHideExtension>();
 }
 
@@ -42,11 +44,14 @@ void ModEngine::attach()
     m_extensions.load_extensions(m_config.external_dlls, m_config.external_dll_enumeration);
     m_extensions.attach_all(m_settings);
 
+    int patch_count = 0;
+
     for (auto& patch : m_patches) {
-        if (!patch->apply(memory_scanner)) {
-            error("Failed to apply a patch");
-        }
+        if (patch->apply(memory_scanner))
+            ++patch_count;
     }
+
+    info("Applied {} patches", patch_count);
 
     if (!m_hooks.hook_all()) {
         error("Failed to register all hooks");

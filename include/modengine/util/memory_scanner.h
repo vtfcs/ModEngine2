@@ -16,35 +16,51 @@ namespace modengine {
 struct ScanPattern {
     std::string pattern;
     std::vector<short> wildcards;
+    std::string signature;
 };
 
 class MemoryScanner {
 public:
     struct MemoryScannerRegion {
     private:
+        PVOID m_base_address;
+        SIZE_T m_region_size;
         DWORD m_original_protection;
-        const MEMORY_BASIC_INFORMATION& m_info;
+
+        bool active_; // special member for RAII (this class does not represent a regular resource)
 
     public:
-        MemoryScannerRegion(const MEMORY_BASIC_INFORMATION& info)
-            : m_info(info)
-        {
-            m_original_protection = m_info.AllocationProtect;
+        MemoryScannerRegion(const MEMORY_BASIC_INFORMATION& info) {
+            m_base_address = info.BaseAddress;
+            m_region_size = info.RegionSize;
+            m_original_protection = info.AllocationProtect;
 
-                if (!VirtualProtect(m_info.BaseAddress, m_info.RegionSize, PAGE_EXECUTE_READWRITE, &m_original_protection)) {
-                    throw std::runtime_error("Unable to change process memory protection flags");
-                }
+            active_ = true;
+
+            if (!VirtualProtect(m_base_address, m_region_size, PAGE_EXECUTE_READWRITE, &m_original_protection)) {
+                throw std::runtime_error("Unable to change process memory protection flags");
+            }
         }
 
-        ~MemoryScannerRegion()
-        {
-            DWORD prot;
-            (void)VirtualProtect(m_info.BaseAddress, m_info.RegionSize, m_original_protection, &prot);
+        MemoryScannerRegion(MemoryScannerRegion&& other) noexcept {
+            m_base_address = other.m_base_address;
+            m_region_size = other.m_region_size;
+            m_original_protection = other.m_original_protection;
+
+            active_ = true;
+            other.active_ = false;
         }
 
-        std::string_view view() const
-        {
-            return std::string_view { reinterpret_cast<char*>(m_info.BaseAddress), m_info.RegionSize };
+        ~MemoryScannerRegion() {
+            if (active_) {
+                DWORD prot;
+                (void)VirtualProtect(m_base_address, m_region_size, m_original_protection, &prot);
+            }
+            active_ = false;
+        }
+
+        std::string_view view() const {
+            return std::string_view { reinterpret_cast<char*>(m_base_address), m_region_size };
         }
     };
 
@@ -73,35 +89,35 @@ public:
     {
     }
 
-    std::optional<uintptr_t> find(const std::string& pattern)
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern)
     {
-        for (const auto region_info : m_memory_regions) {
-            const auto region = MemoryScannerRegion { region_info };
+        for (const auto& region_info : m_memory_regions) {
+            auto region = MemoryScannerRegion { region_info };
             const auto region_view = region.view();
             const auto iter = std::search(std::execution::par, region_view.begin(), region_view.end(), pattern.begin(), pattern.end());
 
             if (iter != region_view.end()) {
-                return reinterpret_cast<uintptr_t>(&(*iter));
+                return std::make_pair(reinterpret_cast<uintptr_t>(&(*iter)), std::move(region));
             }
         }
 
         return std::nullopt;
     }
 
-    std::optional<uintptr_t> find(const ScanPattern& pattern)
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern, const std::vector<short>& wildcards)
     {
         // Fairly naive scanner for now. A regex based scanner would probably be faster down the line
-        for (const auto region_info : m_memory_regions) {
-            const auto region = MemoryScannerRegion { region_info };
+        for (const auto& region_info : m_memory_regions) {
+            auto region = MemoryScannerRegion { region_info };
             const auto region_view = region.view();
-            std::string_view pattern_view = pattern.pattern;
+            std::string_view pattern_view = pattern;
             for (int i = 0; i < region_view.length() - pattern_view.length(); i++) {
                 bool found = true;
                 int wildcard_index = 0;
-                size_t wildcard_length = pattern.wildcards.size();
+                size_t wildcard_length = wildcards.size();
                 for (int j = 0; j < pattern_view.length(); j++) {
                     if (region_view[i + j] != pattern_view[j]) {
-                        if (wildcard_index < wildcard_length && pattern.wildcards[wildcard_index] == j) {
+                        if (wildcard_index < wildcard_length && wildcards[wildcard_index] == j) {
                             wildcard_index++;
                             continue;
                         }
@@ -110,7 +126,7 @@ public:
                     }
                 }
                 if (found) {
-                    return reinterpret_cast<uintptr_t>(&(region_view[i]));
+                    return std::make_pair(reinterpret_cast<uintptr_t>(&(region_view[i])), std::move(region));
                 }
             }
         }
@@ -118,6 +134,12 @@ public:
         return std::nullopt;
     }
 
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const ScanPattern& pattern) {
+        bool use_wildcards = pattern.wildcards.size() != 0;
+        return use_wildcards ? find(pattern.pattern, pattern.wildcards) : find(pattern.pattern);
+    }
+
+    #if 0
     bool replace_at(uintptr_t location, std::function<void(uintptr_t)> replace_callback)
     {
         DWORD original_protection;
@@ -132,53 +154,36 @@ public:
         return true;
     }
 
-    bool replace(const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback)
-    {
-        for (const auto region_info : m_memory_regions) {
-            const auto region = MemoryScannerRegion { region_info };
-            const auto region_view = region.view();
-            const auto iter = std::search(std::execution::par, region_view.begin(), region_view.end(), pattern.begin(), pattern.end());
-
-            if (iter != region_view.end()) {
-                replace_callback(reinterpret_cast<uintptr_t>(&(*iter)));
-
-                return true;
-            }
+    bool replace(const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback) {
+        auto loc = find(pattern);
+        if (!loc) {
+            return false;
         }
 
-        return false;
+        replace_callback(loc->first);
+        return true;
     }
 
-    bool replace(const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback)
-    {
-        for (const auto region_info : m_memory_regions) {
-            const auto region = MemoryScannerRegion { region_info };
-            const auto region_view = region.view();
-            std::string_view pattern_view = pattern.pattern;
-
-            for (int i = 0; i < region_view.length() - pattern_view.length(); i++) {
-                bool found = true;
-                int wildcard_index = 0;
-                size_t wildcard_length = pattern.wildcards.size();
-                for (int j = 0; j < pattern_view.length(); j++) {
-                    if (region_view[i + j] != pattern_view[j]) {
-                        if (wildcard_index < wildcard_length && pattern.wildcards[wildcard_index] == j) {
-                            wildcard_index++;
-                            continue;
-                        }
-                        found = false;
-                        break;
-                    }
-                }
-                if (found) {
-                    replace_callback(reinterpret_cast<uintptr_t>(&(region_view[i])));
-                    return true;
-                }
-            }
+    bool replace(const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback) {
+        auto loc = find(pattern);
+        if (!loc) {
+            return false;
         }
 
-        return false;
+        replace_callback(loc->first);
+        return true;
     }
+
+    bool replace(const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback) {
+        auto loc = find(pattern);
+        if (!loc) {
+            return false;
+        }
+
+        replace_callback(loc->first + offset);
+        return true;
+    }
+    #endif
 
 private:
     std::vector<MEMORY_BASIC_INFORMATION> m_memory_regions;

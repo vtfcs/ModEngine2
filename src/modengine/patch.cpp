@@ -6,8 +6,10 @@
 
 namespace modengine {
 
-bool ScannedPatch::apply(MemoryScanner& scanner) {
-    auto loc = scanner.find(m_pattern);
+extern std::shared_ptr<MemoryScanner> memory_scanner_global;
+
+bool ScannedPatch::apply() {
+    auto loc = memory_scanner_global->find(m_pattern);
 
     spdlog::debug("Applying patch with signature {}", m_pattern.signature);
 
@@ -22,7 +24,7 @@ bool ScannedPatch::apply(MemoryScanner& scanner) {
     return true;
 }
 
-bool FixedPatch::apply(MemoryScanner& scanner) {
+bool FixedPatch::apply() {
 
     spdlog::debug("Applying patch at address 0x{0:08x}", m_location);
 

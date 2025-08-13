@@ -9,7 +9,7 @@
 using namespace spdlog;
 namespace modengine::ext {
 
-static Hook<fnDirectInput8Create> hooked_DirectInput8Create;
+static auto hooked_DirectInput8Create = new Hook<fnDirectInput8Create>();
 static long(__stdcall* original_D3D11Present)(IDXGISwapChain*, UINT, UINT) = nullptr;
 
 /** This hook is exported as a symbol, so we need to make sure it's not mangled */
@@ -20,7 +20,7 @@ extern "C" __declspec(dllexport) HRESULT __cdecl DirectInput8Create(
     LPVOID* ppvOut,
     LPUNKNOWN punkOuter)
 {
-    return hooked_DirectInput8Create.original(hinst, dwVersion, riidltf, ppvOut, punkOuter);
+    return hooked_DirectInput8Create->original(hinst, dwVersion, riidltf, ppvOut, punkOuter);
 }
 
 long __stdcall hooked_D3D11Present(IDXGISwapChain* swap_chain, UINT sync_interval, UINT flags)
@@ -73,7 +73,7 @@ void ModEngineBaseExtension::on_attach()
 
     const auto dinput8_path = util::system_directory() / "dinput8.dll";
 
-    register_hook(ALL, &hooked_DirectInput8Create, dinput8_path.wstring(), "DirectInput8Create", DirectInput8Create);
+    register_hook(ALL, hooked_DirectInput8Create, dinput8_path.wstring(), "DirectInput8Create", DirectInput8Create);
 
 #if 0
     lifecycle::on_frame.connect(m_render_overlay_cb);

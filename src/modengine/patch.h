@@ -1,11 +1,11 @@
 #pragma once
 
-#include "modengine/util/memory_scanner.h"
-
 #include <spdlog/spdlog.h>
 #include <string>
 #include <functional>
 #include <iterator>
+
+#include "modengine/util/memory_scanner.h"
 
 namespace modengine {
 
@@ -37,10 +37,8 @@ std::function<void(uintptr_t)> replace_with(std::string input);
 
 class Patch {
 public:
-    virtual bool apply(MemoryScanner& scanner) = 0;
-    virtual ~Patch()
-    {
-    }
+    virtual bool apply() = 0;
+    virtual ~Patch() { }
 };
 
 class FixedPatch : public Patch {
@@ -52,7 +50,7 @@ public:
     {
     }
 
-    bool apply(MemoryScanner& scanner) override;
+    bool apply() override;
 
 private:
     uintptr_t m_location;
@@ -71,7 +69,7 @@ public:
         : ScannedPatch(pattern, 0, replacement_callback)
     { }
 
-    bool apply(MemoryScanner& scanner) override;
+    bool apply() override;
 
 private:
     ScanPattern m_pattern;

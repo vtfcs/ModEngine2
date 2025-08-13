@@ -89,7 +89,7 @@ public:
     {
     }
 
-    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern)
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern) const
     {
         for (const auto& region_info : m_memory_regions) {
             auto region = MemoryScannerRegion { region_info };
@@ -104,7 +104,7 @@ public:
         return std::nullopt;
     }
 
-    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern, const std::vector<short>& wildcards)
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern, const std::vector<short>& wildcards) const
     {
         // Fairly naive scanner for now. A regex based scanner would probably be faster down the line
         for (const auto& region_info : m_memory_regions) {
@@ -134,7 +134,7 @@ public:
         return std::nullopt;
     }
 
-    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const ScanPattern& pattern) {
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const ScanPattern& pattern) const {
         bool use_wildcards = pattern.wildcards.size() != 0;
         return use_wildcards ? find(pattern.pattern, pattern.wildcards) : find(pattern.pattern);
     }

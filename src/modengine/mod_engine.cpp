@@ -40,14 +40,13 @@ void ModEngine::attach()
         start_crash_report_uploads();
     }
 
-    MemoryScanner memory_scanner;
     m_extensions.load_extensions(m_config.external_dlls, m_config.external_dll_enumeration);
     m_extensions.attach_all(m_settings);
 
     int patch_count = 0;
 
     for (auto& patch : m_patches) {
-        if (patch->apply(memory_scanner))
+        if (patch->apply())
             ++patch_count;
     }
 

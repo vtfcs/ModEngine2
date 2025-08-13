@@ -9,6 +9,10 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <modengine/settings_loader.h>
 
+namespace modengine {
+extern std::shared_ptr<MemoryScanner> memory_scanner_global;
+}
+
 using namespace modengine;
 using namespace spdlog;
 
@@ -21,8 +25,10 @@ static fs::path game_path;
 typedef int(WINAPI* fnEntry)(void);
 
 std::shared_ptr<ModEngine> modengine::mod_engine_global;
-Hook<fnEntry> hooked_entrypoint;
+auto hooked_entrypoint = new Hook<fnEntry>();
 HookSet entry_hook_set;
+
+std::shared_ptr<MemoryScanner> modengine::memory_scanner_global;
 
 static constexpr DWORD MAX_PATH_NULL = MAX_PATH + 1;
 
@@ -106,22 +112,24 @@ int WINAPI modengine_entrypoint(void)
 
     mod_engine_global.reset(new ModEngine { *game_info, settings, config });
 
+    memory_scanner_global.reset(new MemoryScanner());
+
     try {
         mod_engine_global->attach();
     } catch (std::exception& e) {
         error("Failed to attach modengine: {}", e.what());
     }
 
-    return hooked_entrypoint.original();
+    return hooked_entrypoint->original();
 }
 
-static bool attach(HMODULE module)
+static bool attach(HMODULE hModule)
 {
-    modengine_instance = module;
+    modengine_instance = hModule;
     
-    hooked_entrypoint.original = reinterpret_cast<fnEntry>(DetourGetEntryPoint(nullptr));
-    hooked_entrypoint.replacement = modengine_entrypoint;
-    entry_hook_set.install(reinterpret_cast<Hook<modengine::GenericFunctionPointer>*>(&hooked_entrypoint));
+    hooked_entrypoint->original = reinterpret_cast<fnEntry>(DetourGetEntryPoint(nullptr));
+    hooked_entrypoint->replacement = modengine_entrypoint;
+    entry_hook_set.install(reinterpret_cast<Hook<modengine::GenericFunctionPointer>*>(hooked_entrypoint));
     entry_hook_set.hook_all();
 
     return true;
@@ -136,7 +144,7 @@ static bool detach()
     return true;
 }
 
-BOOL APIENTRY DllMain(HMODULE module, DWORD dwReason, LPVOID)
+BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, LPVOID)
 {
     if (DetourIsHelperProcess()) {
         return TRUE;
@@ -145,7 +153,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD dwReason, LPVOID)
     switch (dwReason) {
     case DLL_PROCESS_ATTACH:
         DetourRestoreAfterWith();
-        return attach(module);
+        return attach(hModule);
     case DLL_PROCESS_DETACH:
         return detach();
     }

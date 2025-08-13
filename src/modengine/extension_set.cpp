@@ -42,29 +42,29 @@ void ExtensionSet::load_extensions(std::vector<fs::path> dlls, bool enumerate_mo
         }
     }
 
-    for (auto& dll : dlls) {
+    for (const auto& dll : dlls) {
         auto handle = GetModuleHandleW(dll.c_str());
         if (handle != nullptr) {
             continue; // already loaded by above, probably by lazy load or similar
         }
 
-        auto module = LoadLibraryW(dll.c_str());
-        if (module == nullptr) {
+        auto lhandle = LoadLibraryW(dll.c_str());
+        if (lhandle == nullptr) {
             error(L"Failed to load DLL {}", dll.wstring());
             continue;
         }
 
         info(L"Loaded external DLL {}", dll.wstring());
 
-        if (!load_extension(module)) {
-            warn(L"External dll {} at base address {:p} is not a modengine extension", dll.wstring(), fmt::ptr((void*)module));
+        if (!load_extension(lhandle)) {
+            warn(L"External dll {} at base address {:p} is not a modengine extension", dll.wstring(), fmt::ptr((void*)lhandle));
         }
     }
 }
 
-bool ExtensionSet::load_extension(HMODULE module)
+bool ExtensionSet::load_extension(HMODULE hModule)
 {
-    auto init_symbol = reinterpret_cast<ModEngineExtensionInitializer>(GetProcAddress(module, modengine_ext_init_name));
+    auto init_symbol = reinterpret_cast<ModEngineExtensionInitializer>(GetProcAddress(hModule, modengine_ext_init_name));
     if (init_symbol == nullptr) {
         return false;
     }
@@ -75,7 +75,7 @@ bool ExtensionSet::load_extension(HMODULE module)
     }
 
     auto extension_id = extension->id();
-    m_extension_modules[extension_id] = module;
+    m_extension_modules[extension_id] = hModule;
     m_extensions[extension_id] = std::unique_ptr<ModEngineExtension>(extension);
     return true;
 }

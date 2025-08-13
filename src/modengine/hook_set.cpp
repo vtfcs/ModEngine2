@@ -5,6 +5,8 @@
 
 namespace modengine {
 
+extern std::shared_ptr<MemoryScanner> memory_scanner_global;
+
 using namespace spdlog;
 
 void HookSet::install(Hook<GenericFunctionPointer>* hook)
@@ -58,7 +60,7 @@ bool HookSet::hook_all()
 
             debug("Applying hook with signature {}", hook->pattern.signature);
 
-            auto loc = scanner.find(hook->pattern);
+            auto loc = memory_scanner_global->find(hook->pattern);
             if (!loc) {
                 error("Could not find pattern {}", hook->pattern.signature);
                 continue;

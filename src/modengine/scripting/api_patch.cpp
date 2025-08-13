@@ -1,9 +1,14 @@
 #include "modengine/scripting/api.h"
 #include "modengine/util/hex_string.h"
 
-namespace modengine::scripting {
+namespace modengine {
 
-static bool replace_at_(uintptr_t addr, std::function<void(uintptr_t)> replace_callback) {
+extern std::shared_ptr<MemoryScanner> memory_scanner_global;
+
+namespace scripting {
+
+static bool replace_at_(uintptr_t addr, std::function<void(uintptr_t)> replace_callback)
+{
     DWORD original_protection;
 
     if (!VirtualProtect((void*)addr, 0x1000 /* PAGE_SIZE */, PAGE_EXECUTE_READWRITE, &original_protection)) {
@@ -16,7 +21,8 @@ static bool replace_at_(uintptr_t addr, std::function<void(uintptr_t)> replace_c
     return true;
 }
 
-static bool replace_(MemoryScanner& scanner, const std::string& pattern, std::function<void(uintptr_t)> replace_callback) {
+static bool replace_(const MemoryScanner& scanner, const std::string& pattern, std::function<void(uintptr_t)> replace_callback)
+{
     auto loc = scanner.find(pattern);
     if (!loc) {
         return false;
@@ -28,8 +34,6 @@ static bool replace_(MemoryScanner& scanner, const std::string& pattern, std::fu
 
 void bind_patch_api(ModEngine* modengine, sol::state_view& lua)
 {
-    MemoryScanner scanner;
-
     lua.set_function("hexstring", [](std::string value) -> std::string {
         return util::hex_string(value.c_str());
     });
@@ -38,8 +42,9 @@ void bind_patch_api(ModEngine* modengine, sol::state_view& lua)
         return replace_at_(addr, replace_with(replacement.c_str()));
     });
 
-    lua.set_function("patch_with_pattern", [&scanner](std::string pattern, std::string replacement) -> bool {
-        return replace_(scanner, pattern, replace_with(replacement.c_str()));
+    lua.set_function("patch_with_pattern", [](std::string pattern, std::string replacement) -> bool {
+        return replace_(*memory_scanner_global, pattern, replace_with(replacement.c_str()));
     });
+}
 }
 }

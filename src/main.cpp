@@ -103,7 +103,7 @@ int WINAPI modengine_entrypoint(void)
         return false;
     }
 
-    info("ModEngine version {} initializing for {}", modengine::g_version, game_info->description(), game_info->version);
+    info("ModEngine version {} initializing for {} Ver. {}", modengine::g_version, game_info->description(), game_info->version);
     info("Local settings loaded: {}, Global settings loaded: {}",
         settings_status.found_local_config,
         settings_status.found_global_config);

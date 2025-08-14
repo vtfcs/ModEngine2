@@ -26,8 +26,7 @@ static std::unordered_map<GameType, std::string> game_type_descriptions {
     { ARMORED_CORE_6, "Armored Core 6" }
 };
 
-static std::optional<GameType> game_type_for_exe(const std::wstring& exe_name)
-{
+static std::optional<GameType> game_type_for_exe(const std::wstring& exe_name) {
     auto ty = game_type_executables.find(exe_name);
     if (ty != game_type_executables.end()) {
         return ty->second;
@@ -36,25 +35,67 @@ static std::optional<GameType> game_type_for_exe(const std::wstring& exe_name)
     return {};
 }
 
+static std::string version_for_file(const std::wstring& exe_path) {
+
+    constexpr auto&& unk = "UNKNOWN";
+
+    // stupid api
+
+    DWORD hand = 0;
+    DWORD size = GetFileVersionInfoSizeW(exe_path.c_str(), &hand);
+    if (!size)
+        return unk;
+
+    auto p_version = new uint8_t[size];
+
+    if (!GetFileVersionInfoW(exe_path.c_str(), hand, size, p_version))
+        return unk;
+
+    DWORD* p_info = NULL;
+    UINT info_size = 0;
+    if (!VerQueryValueW(p_version, L"\\VarFileInfo\\Translation", (void**)(&p_info), &info_size))
+        return unk;
+
+    wchar_t* p_version_wstring = NULL;
+    UINT version_string_size = NULL;
+
+    auto sub_block = std::format(L"\\StringFileInfo\\{0:04x}{1:04x}\\FileVersion", (p_info[0]) & 0xffff, (p_info[0]) >> 16);
+
+    if (!VerQueryValueW(p_version, sub_block.c_str(), (void**)(&p_version_wstring), &version_string_size))
+        return unk;
+
+    auto p_version_string = new char[version_string_size];
+
+    std::wcstombs(p_version_string, p_version_wstring, version_string_size);
+
+    std::string res(p_version_string, version_string_size);
+
+    delete[] p_version_string;
+    delete[] p_version;
+
+    return std::move(res);
+}
+
 using std::filesystem::path;
 
 std::optional<GameInfo> GameInfo::from_current_module()
 {
-    WCHAR exe_path[MAX_PATH + 1];
-    auto exe_path_len = GetModuleFileNameW(NULL, exe_path, MAX_PATH + 1);
+    WCHAR raw_exe_path[MAX_PATH + 1];
+    auto exe_path_len = GetModuleFileNameW(NULL, raw_exe_path, MAX_PATH + 1);
 
     if (exe_path_len == 0) {
         throw std::runtime_error("Unable to determine EXE file of running game");
     }
 
-    const auto exe_name = path(std::wstring(exe_path)).filename().wstring();
+    const auto exe_path = std::wstring(raw_exe_path);
+    const auto exe_name = path(exe_path).filename().wstring();
     const auto ty = game_type_for_exe(exe_name);
 
     if (!ty) {
         return {};
     }
 
-    return GameInfo { *ty, /* todo: gtierney, get this from file resources */ "UNKNOWN" };
+    return GameInfo { *ty, version_for_file(exe_path) };
 }
 
 std::string& GameInfo::description() const

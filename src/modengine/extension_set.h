@@ -25,8 +25,9 @@ public:
     template <typename T>
     void register_builtin_extension() requires std::is_base_of_v<ModEngineExtension, T>
     {
-        ModEngineExtension* ext = new T(m_connector);
-        m_extensions[ext->id()] = std::unique_ptr<ModEngineExtension>(ext);
+        std::unique_ptr<ModEngineExtension> extension = std::make_unique<T>(m_connector);
+        auto&& id = extension->id();
+        m_extensions[id] = std::move(extension);
     }
 private:
     ModEngineExtensionConnector* m_connector;

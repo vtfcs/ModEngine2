@@ -24,7 +24,7 @@ private:
     void on_attach() override;
     void on_detach() override;
 
-    const char* id() override {
+    const char* id() const override {
         return "profiling";
     }
 

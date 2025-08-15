@@ -30,7 +30,71 @@ HookSet entry_hook_set;
 
 std::shared_ptr<MemoryScanner> modengine::memory_scanner_global;
 
+
+using SteamAPIInit_t = bool __cdecl();
+
+Hook<SteamAPIInit_t*> hooked_steam_init;
+
+
 static constexpr DWORD MAX_PATH_NULL = MAX_PATH + 1;
+
+static void mod_engine_start() {
+    memory_scanner_global.reset(new MemoryScanner());
+
+    try {
+        mod_engine_global->attach();
+    }
+    catch (std::exception& e) {
+        error("Failed to attach modengine: {}", e.what());
+    }
+}
+
+
+static bool __cdecl tSteamAPIInit() {
+    debug("Entering Steam API init");
+    mod_engine_start();
+    return hooked_steam_init.original();
+}
+
+
+static bool mod_engine_start_on_steam_init() {
+    auto steamApi = GetModuleHandleW(L"steam_api64.dll");
+    auto steamInit = GetProcAddress(steamApi, "SteamAPI_Init");
+
+    if (steamInit == NULL) {
+        error("Unable to find Steam initialization function");
+        return false;
+    }
+
+    hooked_steam_init.original = reinterpret_cast<SteamAPIInit_t*>(steamInit);
+    hooked_steam_init.replacement = &tSteamAPIInit;
+
+    auto txn_status = DetourTransactionBegin();
+    if (txn_status != NO_ERROR) {
+        throw std::runtime_error("Unable to create a Detours transaction");
+    }
+
+    txn_status = DetourAttach((PVOID*)(&hooked_steam_init.original), (PVOID)hooked_steam_init.replacement);
+
+    if (txn_status != NO_ERROR) {
+        (void)DetourTransactionAbort();
+        error("Failed to hook Steam API initialization");
+        return false;
+    }
+    
+    txn_status = DetourTransactionCommit();
+
+    if (txn_status != NO_ERROR) {
+        error("Failed to hook Steam API initialization");
+        return false;
+    }
+
+    hooked_steam_init.applied = true;
+
+    debug("Starting Mod Engine as Steam hook");
+
+    return true;
+}
 
 int WINAPI modengine_entrypoint(void)
 {
@@ -112,12 +176,9 @@ int WINAPI modengine_entrypoint(void)
 
     mod_engine_global.reset(new ModEngine { *game_info, settings, config });
 
-    memory_scanner_global.reset(new MemoryScanner());
-
-    try {
-        mod_engine_global->attach();
-    } catch (std::exception& e) {
-        error("Failed to attach modengine: {}", e.what());
+    if (!(config.defer_steam_init && mod_engine_start_on_steam_init())) { // short circuit
+        debug("Starting Mod Engine before Process entry");
+        mod_engine_start();
     }
 
     return hooked_entrypoint->original();
@@ -139,6 +200,12 @@ static bool detach()
 {
     if (mod_engine_global != nullptr) {
         mod_engine_global->detach();
+    }
+
+    if (hooked_steam_init.applied) {
+        DetourTransactionBegin();
+        DetourDetach((PVOID*)(&hooked_steam_init.original), (PVOID)hooked_steam_init.replacement);
+        DetourTransactionCommit();
     }
 
     return true;

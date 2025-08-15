@@ -17,6 +17,7 @@ namespace modengine {
 struct ModEngineConfig {
     bool crash_reporting;
     bool debug;
+    bool defer_steam_init;
 
     std::vector<std::filesystem::path> external_dlls;
     bool external_dll_enumeration;

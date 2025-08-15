@@ -5,6 +5,7 @@
 #include <filesystem>
 
 #include <windows.h>
+#include <winver.h>
 
 namespace modengine {
 
@@ -68,7 +69,7 @@ static std::string version_for_file(const std::wstring& exe_path) {
 
     std::wcstombs(p_version_string, p_version_wstring, version_string_size);
 
-    std::string res(p_version_string, version_string_size);
+    std::string res(p_version_string, version_string_size - 1); // version_string_size seems to include null-terminator
 
     delete[] p_version_string;
     delete[] p_version;

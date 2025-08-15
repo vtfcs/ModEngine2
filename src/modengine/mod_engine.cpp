@@ -90,6 +90,7 @@ bool ModEngineConfig::from_toml(ConfigReader& reader)
 {
     crash_reporting = reader.read_config_option<bool>({"crash_reporting"}).value_or(true);
     debug = reader.read_config_option<bool>({"debug"}).value_or(false);
+    defer_steam_init = reader.read_config_option<bool>({"defer_steam_init"}).value_or(false);
 
     external_dll_enumeration = reader.read_config_option<bool>({"external_dll_discovery"}).value_or(true);
     external_dlls = reader.read_config_options<fs::path>({"external_dlls"});

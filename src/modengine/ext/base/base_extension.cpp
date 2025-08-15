@@ -37,7 +37,8 @@ const auto allocator_table_aob = util::hex_aob(
     "00 00 10 00 00 00 00 00"
     "00 00 10 00 00 00 00 00"
     "00 00 00 02 00 00 00 00"
-    "00 00 00 01 00 00 00 00");
+    "00 00 00 01 00 00 00 00"
+);
 
 void increase_fmod_allocation_limits(uintptr_t addr)
 {

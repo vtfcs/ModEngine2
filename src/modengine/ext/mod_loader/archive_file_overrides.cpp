@@ -221,7 +221,7 @@ void* __cdecl virtual_to_archive_path_sekiro(DLString<modengine::GameType::SEKIR
 {
     auto res = static_cast<DLString<modengine::GameType::SEKIRO, wchar_t>*>(hooked_virtual_to_archive_path_sekiro->original(path, p2, p3, p4, p5, p6));
 
-     if (res != nullptr) {
+    if (res != nullptr) {
         process_archive_path(res->str(), res->length);
     }
 
@@ -232,7 +232,7 @@ void* __cdecl virtual_to_archive_path_eldenring(DLString<modengine::GameType::SE
 {
     auto res = hooked_virtual_to_archive_path_eldenring->original(path, p2, p3, p4, p5, p6);
 
-     if (path != nullptr) {
+    if (path != nullptr) {
         process_archive_path(path->str(), path->length);
     }
 

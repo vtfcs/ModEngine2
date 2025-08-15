@@ -12,7 +12,7 @@ namespace modengine::ext {
 void HoodiePatcherExtension::on_attach()
 {
     // expected: base + 0xF17A22
-    const auto read_max_hkobjects_aob = util::hex_aob("00 20 00 00 b8 00 08 00 00 84 d2 44 89 47 50 0f 45 c1 89 47 4c 8b 0d ?? ?? ?? ?? ff 15");
+    const auto read_max_hkobjects_aob = util::hex_aob("b9 00 20 00 00 b8 00 08 00 00 84 d2 44 89 47 50 0f 45 c1 89 47 4c 8b 0d ?? ?? ?? ?? ff 15");
     constexpr ptrdiff_t HARD_OFFSET_PLAYER_ENABLE_DEBUG_ANIM_SPEED = 0x477FEB1;
     constexpr ptrdiff_t HARD_OFFSET_ENEMY_ENABLE_DEBUG_ANIM_SPEED = 0x477FEAD;
 
@@ -24,7 +24,7 @@ void HoodiePatcherExtension::on_attach()
 
         auto buf = std::bit_cast<std::array<uint8_t, sizeof(mhko)>>(mhko);
 
-        register_patch(DS3, read_max_hkobjects_aob, replace_with(buf.begin(), buf.end()));
+        register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(buf.begin(), buf.end()));
     }
 
     if (config.player_debug_anim_speed)

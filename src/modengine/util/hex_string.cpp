@@ -15,30 +15,8 @@ char hex2bin(char c)
     return -1;
 }
 
-std::string hex_string(const char* input)
-{
-    std::stringstream input_stream { input };
-    std::stringstream output;
-
-    while (!input_stream.eof()) {
-        char lo;
-        char hi;
-
-        input_stream >> lo;
-        input_stream >> hi;
-
-        if (input_stream.eof()) {
-            break;
-        }
-
-        output << (char) (16 * (hex2bin(lo)) + (hex2bin(hi)));
-    }
-
-    return output.str();
-}
-
-ScanPattern hex_aob(const char* input)
-{
+template <bool use_wildcards>
+static auto hex_cvt(const char* input) {
     ScanPattern result;
     std::stringstream input_stream { input };
     std::stringstream output;
@@ -55,19 +33,32 @@ ScanPattern hex_aob(const char* input)
             break;
         }
 
-        if (lo == '?' && hi == '?') {
+        if (use_wildcards && lo == '?' && hi == '?') {
             output << (char)0;
             result.wildcards.push_back(index);
-        } else {
-            output << (char) (16 * (hex2bin(lo)) + (hex2bin(hi)));
+        }
+        else {
+            output << (char) (16 * hex2bin(lo) + hex2bin(hi));
         }
         index++;
     }
 
-    result.signature = input;
+    if constexpr (use_wildcards) {
+        result.signature = input;
+        result.pattern = output.str();
+        return result;
+    }
+	else {
+        return output.str();
+    }
+}
 
-    result.pattern = output.str();
-    return result;
+std::string hex_string(const char* input) {
+    return hex_cvt<false>(input);
+}
+
+ScanPattern hex_aob(const char* input) {
+    return hex_cvt<true>(input);
 }
 
 }

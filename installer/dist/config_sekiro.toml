@@ -1,0 +1,17 @@
+[modengine]
+debug = false
+defer_steam_init = true
+external_dlls = []
+
+[extension.mod_loader]
+enabled = true
+loose_params = false
+mods = [
+    { enabled = true, name = "default", path = "mod" }
+]
+
+[extension.hoodie_patcher]
+enabled = false
+
+[extension.scylla_hide]
+enabled = false

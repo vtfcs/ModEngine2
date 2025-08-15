@@ -21,7 +21,7 @@ static bool replace_at_(uintptr_t addr, std::function<void(uintptr_t)> replace_c
     return true;
 }
 
-static bool replace_(const MemoryScanner& scanner, const std::string& pattern, std::function<void(uintptr_t)> replace_callback)
+static bool replace_(const MemoryScanner& scanner, const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback)
 {
     auto loc = scanner.find(pattern);
     if (!loc) {

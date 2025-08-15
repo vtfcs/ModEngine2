@@ -25,7 +25,7 @@ public:
     }
 
     // \brief Gets a human recognizable description of the game.
-    std::string& description() const;
+    std::string_view description() const;
 
     /**
      * Try to determine information for the running game based on the module ModEngine has been attached to.

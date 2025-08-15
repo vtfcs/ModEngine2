@@ -9,7 +9,7 @@
 
 namespace modengine {
 
-static std::unordered_map<std::wstring, GameType> game_type_executables {
+static const std::unordered_map<std::wstring, GameType> game_type_executables {
     { L"DarkSoulsRemastered.exe", DS_REMASTERED },
     { L"DarkSoulsII.exe", DS2 },
     { L"DarkSoulsIII.exe", DS3 },
@@ -18,7 +18,7 @@ static std::unordered_map<std::wstring, GameType> game_type_executables {
     { L"armoredcore6.exe", ARMORED_CORE_6 }
 };
 
-static std::unordered_map<GameType, std::string> game_type_descriptions {
+static const std::unordered_map<GameType, std::string> game_type_descriptions {
     { DS_REMASTERED, "Dark Souls Remastered" },
     { DS2, "Dark Souls 2: Scholar of The First Sin" },
     { DS3, "Dark Souls 3" },
@@ -99,9 +99,8 @@ std::optional<GameInfo> GameInfo::from_current_module()
     return GameInfo { *ty, version_for_file(exe_path) };
 }
 
-std::string& GameInfo::description() const
-{
-    return game_type_descriptions[type];
+std::string_view GameInfo::description() const {
+    return game_type_descriptions.at(type);
 }
 
 

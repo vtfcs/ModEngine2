@@ -35,21 +35,21 @@ enum LaunchTarget {
     ARMORED_CORE_6,
 };
 
-static std::map<LaunchTarget, LaunchTargetParams> launch_targets {
+static const std::map<LaunchTarget, LaunchTargetParams> launch_targets {
     { DS3, { L"374320", L"Game/DarkSoulsIII.exe", L"config_darksouls3.toml" } },
     { SEKIRO, { L"814380", L"sekiro.exe", L"config_sekiro.toml" } },
     { ELDEN_RING, { L"1245620", L"Game/eldenring.exe", L"config_eldenring.toml" } },
     { ARMORED_CORE_6, { L"1888160", L"Game/armoredcore6.exe", L"config_armoredcore6.toml" } }
 };
 
-static std::map<std::string, LaunchTarget> launch_target_names {
+static const std::map<std::string, LaunchTarget> launch_target_names {
     { "ds3", DS3 },
     { "sdt", SEKIRO },
     { "er", ELDEN_RING },
     { "ac6", ARMORED_CORE_6 },
 };
 
-static std::map<std::string, LaunchTarget> exe_names {
+static const std::map<std::string, LaunchTarget> exe_names {
     { "DarkSoulsIII.exe", DS3 },
     { "sekiro.exe", SEKIRO },
     { "eldenring.exe", ELDEN_RING },
@@ -144,7 +144,7 @@ int main()
 
     // If the game target was not set, try to find a game exe in the current directory and infer from that
     if (target_option->empty()) {
-        for (auto& name_kv : exe_names) {
+        for (const auto& name_kv : exe_names) {
             auto exepath = launcher_directory / name_kv.first;
             if (fs::exists(exepath)) {
                 target = name_kv.second;
@@ -159,7 +159,7 @@ int main()
         return E_APP_NOT_FOUND;
     }
 
-    auto launch_params = launch_targets[target];
+    auto launch_params = launch_targets.at(target);
 
     // If a config wasn't specified, try to load the default one for the game
     if (config_option->empty()) {

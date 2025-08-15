@@ -1,4 +1,4 @@
-#define VERSION "2.2.1-ex-@GIT_SHA1@"
+#define VERSION "2.2.2-ex-@GIT_SHA1@"
 
 namespace modengine {
 

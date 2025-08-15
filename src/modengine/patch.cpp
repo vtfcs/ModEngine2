@@ -40,7 +40,7 @@ bool FixedPatch::apply() {
     return true;
 }
 
-std::function<void(uintptr_t)> replace_with(std::string input) {
+std::function<void(uintptr_t)> replace_with(const std::string& input) {
     return replace_with(input.cbegin(), input.cend());
 }
 }

@@ -33,7 +33,7 @@ std::function<void(uintptr_t)> replace_with(std::initializer_list<T> input)
     return replace_with(input.begin(), input.end());
 }
 
-std::function<void(uintptr_t)> replace_with(std::string input);
+std::function<void(uintptr_t)> replace_with(const std::string& input);
 
 class Patch {
 public:

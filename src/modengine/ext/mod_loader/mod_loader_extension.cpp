@@ -42,9 +42,9 @@ std::optional<fs::path> ModLoaderExtension::resolve_mod_path(const ModInfo& mod)
 void ModLoaderExtension::on_attach()
 {
     // expected: base + 0xe22a95
-    const auto loose_params_aob_1 = util::hex_aob("74 68 48 8B CF 48 89 5C 24 30 E8");
+    const auto loose_params_aob_1 = util::hex_aob("74 68 48 8b cf 48 89 5c 24 30 e8 ?? ?? ?? ?? 4c 8b 07 33 d2 48 8b cf 48 8b d8 41 ff 50 08 4c 8b 03 48 8b d7 48 8b cb 41 ff 50 68");
     // expected: base + 0x8ff999
-    const auto loose_params_aob_2 = util::hex_aob("0F 85 C5 00 00 00 48 8D 4C 24 28");
+    const auto loose_params_aob_2 = util::hex_aob("0f 85 c5 00 00 00 48 8d 4c 24 28 e8 ?? ?? ?? ?? 48 8b f8 48 83 78 18 08 72 03 48 8b 38 48 8b 0d ?? ?? ?? ?? 48 85 c9 75 26");
     // expected: base + 0xea1b83
     const auto loose_params_aob_3 = util::hex_aob("E8 C8 F7 F7 FF 90 E9 31 B9 F3 03"); // aob contains fixed function address
     

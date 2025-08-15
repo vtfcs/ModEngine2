@@ -32,9 +32,8 @@ struct Hook {
     {
     }
 
-    ~Hook()
-    {
-        spdlog::info("Destroying");
+    ~Hook() {
+        spdlog::debug("Destroying Hook");
     }
 
     bool applied;
@@ -70,9 +69,8 @@ struct ScannedHook {
     {
     }
 
-    ~ScannedHook()
-    {
-        spdlog::info("Destroying");
+    ~ScannedHook() {
+        spdlog::debug("Destroying ScannedHook");
     }
 
     bool applied;

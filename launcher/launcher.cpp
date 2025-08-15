@@ -223,7 +223,7 @@ int main()
     std::memcpy(cmd, cmd_str.c_str(), cmd_len * sizeof(cmd_str[0]));
 
     auto proc_flags = 0;
-    bool success = DetourCreateProcessWithDllW(
+    bool success = DetourCreateProcessWithDllExW(
         cmd,
         nullptr,
         nullptr,

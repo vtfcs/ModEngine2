@@ -47,8 +47,7 @@ void increase_fmod_allocation_limits(uintptr_t addr)
     allocator_table[10] *= 3;
 }
 
-void ModEngineBaseExtension::on_attach()
-{
+void ModEngineBaseExtension::on_attach() {
     // static constexpr ptrdiff_t HARD_OFFSET_FEXCEPT_FILTER = 0x1FF2A2F;
     static constexpr ptrdiff_t HARD_OFFSET_PANIC_MODE = 0x4658A18;
     // unused, scanned with offset
@@ -81,8 +80,7 @@ void ModEngineBaseExtension::on_attach()
 #endif
 }
 
-void ModEngineBaseExtension::on_detach()
-{
+void ModEngineBaseExtension::on_detach() {
 #if 0
     lifecycle::on_frame.disconnect(m_render_overlay_cb);
 #endif

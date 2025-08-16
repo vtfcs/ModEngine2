@@ -150,9 +150,10 @@ HANDLE WINAPI tCreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwSh
                            HANDLE hTemplateFile)
 {
     if (lpFileName != nullptr) {
-        trace(L"Looking for {}", std::wstring(lpFileName));
+        const auto filename = std::wstring(lpFileName);
+        trace(L"Looking for {}", filename);
 
-        auto override_file_opt = file_override_paths.find(std::wstring(lpFileName));
+        auto override_file_opt = file_override_paths.find(filename);
         std::optional<fs::path> override_path = {};
         if (override_file_opt != file_override_paths.end()) {
             override_path = override_file_opt->second;
@@ -165,7 +166,7 @@ HANDLE WINAPI tCreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwSh
                 override_path = find_override_file(relpath);
             }
 
-            file_override_paths[std::wstring(lpFileName)] = override_path;
+            file_override_paths[filename] = override_path;
         }
 
         if (override_path) {

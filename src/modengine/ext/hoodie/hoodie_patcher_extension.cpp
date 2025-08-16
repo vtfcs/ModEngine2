@@ -11,7 +11,7 @@ namespace modengine::ext {
 
 void HoodiePatcherExtension::on_attach()
 {
-    // expected: base + 0xF17A22
+    // expected: base + 0xF17A21
     const auto read_max_hkobjects_aob = util::hex_aob("b9 00 20 00 00 b8 00 08 00 00 84 d2 44 89 47 50 0f 45 c1 89 47 4c 8b 0d ?? ?? ?? ?? ff 15");
     constexpr ptrdiff_t HARD_OFFSET_PLAYER_ENABLE_DEBUG_ANIM_SPEED = 0x477FEB1;
     constexpr ptrdiff_t HARD_OFFSET_ENEMY_ENABLE_DEBUG_ANIM_SPEED = 0x477FEAD;

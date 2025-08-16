@@ -47,11 +47,22 @@ void increase_fmod_allocation_limits(uintptr_t addr)
     allocator_table[10] *= 3;
 }
 
+static void follow_and_replace_panic_mode(uintptr_t address) {
+    static constexpr auto MOV_LENGTH = 6;
+
+    // address ---> mov eax, [rip + panic_offset]
+    // 2 bytes mov, 4 bytes offset
+    const auto offset = *((int32_t*)(address + 0x02));
+    const auto panic_mode_address = address + MOV_LENGTH + (int64_t)offset;
+    *((uint32_t*)panic_mode_address) = 0x02;
+}
+
 void ModEngineBaseExtension::on_attach() {
-    // static constexpr ptrdiff_t HARD_OFFSET_FEXCEPT_FILTER = 0x1FF2A2F;
-    static constexpr ptrdiff_t HARD_OFFSET_PANIC_MODE = 0x4658A18;
-    // unused, scanned with offset
+    // expected: base + 0x1ff2a23
     const auto exception_filter_aob = util::hex_aob("cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc");
+    // expected: base + 0x1777e10
+    const auto read_panic_mode_aob = util::hex_aob("48 89 5c 24 08 57 48 83 ec 70 8b 05 ?? ?? ?? ?? 49 8b d9 49 8b f8 83 f8 02 74 3b 44 8b ca 4c 8b c1 48 8d 15 ?? ?? ?? ?? b9 01 00 00 00 e8 ?? ?? ?? ?? 4c 8b c3 48 8b d7 b1 01 e8");
+
     // increase default heap sizes
     register_patch(DS3 | SEKIRO, allocator_table_aob, increase_fmod_allocation_limits);
 
@@ -59,7 +70,7 @@ void ModEngineBaseExtension::on_attach() {
     register_patch(DS3, exception_filter_aob, 0x0C, replace_with<unsigned char>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
-    register_patch(DS3, util::rva2addr(HARD_OFFSET_PANIC_MODE), replace_with<uint32_t>({ 0x02 }));
+    register_patch(DS3, read_panic_mode_aob, 0x0A, follow_and_replace_panic_mode);
 
 // TODO: Make this a define based feature flag?
 #if 0

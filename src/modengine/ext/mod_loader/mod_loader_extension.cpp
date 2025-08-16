@@ -45,9 +45,8 @@ void ModLoaderExtension::on_attach()
     const auto loose_params_aob_1 = util::hex_aob("74 68 48 8b cf 48 89 5c 24 30 e8 ?? ?? ?? ?? 4c 8b 07 33 d2 48 8b cf 48 8b d8 41 ff 50 08 4c 8b 03 48 8b d7 48 8b cb 41 ff 50 68");
     // expected: base + 0x8ff999
     const auto loose_params_aob_2 = util::hex_aob("0f 85 c5 00 00 00 48 8d 4c 24 28 e8 ?? ?? ?? ?? 48 8b f8 48 83 78 18 08 72 03 48 8b 38 48 8b 0d ?? ?? ?? ?? 48 85 c9 75 26");
-    // expected: base + 0xea1b83 + 0x0b
-    // it's assumed that this AOB is always immediately appending the actually desired one
-    const auto loose_params_aob_3 = util::hex_aob("48 8b 95 80 00 00 00 48 8b 0d ?? ?? ?? ?? 48 89 0c c2 8b 45 04 83 f8 ff e9 ?? ?? ?? ?? 48 8b 45 10 0f b7 40 1c 48 0f bf c0 83 f8 38 0f 8d ?? ?? ?? ?? e9");
+    // expected: base + 0xea1b83
+    const auto loose_params_aob_3 = util::hex_aob("e8 ?? ?? ?? ?? 90 e9 ?? ?? ?? ?? 48 8b 95 80 00 00 00 48 8b 0d ?? ?? ?? ?? 48 89 0c c2 8b 45 04 83 f8 ff e9 ?? ?? ?? ?? 48 8b 45 10");
     
     // expected: base + 0x7d660
     // aob contains fixed jump address
@@ -64,7 +63,7 @@ void ModLoaderExtension::on_attach()
     if (config.load_loose_params) {
         register_patch(DS3, loose_params_aob_1, replace_with<uint8_t>({ 0xEB, 0x68 }));
         register_patch(DS3, loose_params_aob_2, replace_with<uint8_t>({ 0x0F, 0x84 }));
-        register_patch(DS3, loose_params_aob_3, -0x0B, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
+        register_patch(DS3, loose_params_aob_3, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
     }
 
     const auto kernel32_path = util::system_directory() / "kernel32.dll";

@@ -18,7 +18,7 @@ bool ScannedPatch::apply() {
         return false;
     }
 
-    spdlog::debug("Found address at 0x{0:08x}", loc->first);
+    spdlog::debug("Found address at 0x{0:08x}", loc->first + m_offset);
 
     m_replacement_callback(loc->first + m_offset);
     return true;

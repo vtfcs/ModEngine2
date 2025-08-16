@@ -52,7 +52,7 @@ static void follow_and_replace_panic_mode(uintptr_t address) {
 
     // address ---> mov eax, [rip + panic_offset]
     // 2 bytes mov, 4 bytes offset
-    const auto offset = *((int32_t*)(address + 0x02));
+    const auto offset = *((int32_t*)(address + 2));
     const auto panic_mode_address = address + MOV_LENGTH + (int64_t)offset;
     *((uint32_t*)panic_mode_address) = 0x02;
 }
@@ -67,10 +67,10 @@ void ModEngineBaseExtension::on_attach() {
     register_patch(DS3 | SEKIRO, allocator_table_aob, increase_fmod_allocation_limits);
 
     // nop call to SetUnhandledExceptionFilter
-    register_patch(DS3, exception_filter_aob, 0x0C, replace_with<unsigned char>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
+    // register_patch(DS3, exception_filter_aob, 0x0C, replace_with<unsigned char>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
-    register_patch(DS3, read_panic_mode_aob, 0x0A, follow_and_replace_panic_mode);
+    // register_patch(DS3, read_panic_mode_aob, 0x0A, follow_and_replace_panic_mode);
 
 // TODO: Make this a define based feature flag?
 #if 0

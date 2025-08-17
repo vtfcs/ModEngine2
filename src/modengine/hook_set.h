@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 #include <unordered_set>
-#include <concurrent_vector.h>
+#include <vector>
 
 #include <windows.h>
 #include <detours/detours.h>
@@ -16,9 +16,8 @@ namespace modengine {
 
 class HookSet {
 private:
-    concurrency::concurrent_vector<std::unique_ptr<Hook<GenericFunctionPointer>>> hooks;
-    concurrency::concurrent_vector<std::unique_ptr<ScannedHook<GenericFunctionPointer>>> scanned_hooks;
-    std::mutex mutex;
+    std::vector<std::unique_ptr<Hook<GenericFunctionPointer>>> hooks;
+    std::vector<std::unique_ptr<ScannedHook<GenericFunctionPointer>>> scanned_hooks;
 public:
     void install(Hook<GenericFunctionPointer>* hook);
     void install(ScannedHook<GenericFunctionPointer>* hook);

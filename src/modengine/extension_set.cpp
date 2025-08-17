@@ -23,7 +23,7 @@ struct ExtensionInfo {
     }
 };
 
-void ExtensionSet::load_extensions(std::vector<fs::path> dlls, bool enumerate_modules)
+void ExtensionSet::load_extensions(const std::vector<fs::path>& dlls, bool enumerate_modules)
 {
     if (enumerate_modules) {
         HMODULE in_proc_modules[1024];

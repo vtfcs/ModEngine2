@@ -12,7 +12,7 @@ class ExtensionSet {
 public:
     ExtensionSet(ModEngineExtensionConnector *connector) : m_connector(connector) {}
 
-    void load_extensions(std::vector<fs::path> dlls, bool enumerate_modules);
+    void load_extensions(const std::vector<fs::path>& dlls, bool enumerate_modules);
 
     void attach_all(Settings& settings);
     void attach(const std::string& id);

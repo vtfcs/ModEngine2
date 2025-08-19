@@ -10,8 +10,8 @@
 namespace modengine {
 
 
-template <typename It>
-std::function<void(uintptr_t)> replace_with(It first, It last) requires std::contiguous_iterator<It>
+template <std::contiguous_iterator It>
+std::function<void(uintptr_t)> replace_with(It first, It last)
 {
     using T = std::iter_value_t<It>;
 

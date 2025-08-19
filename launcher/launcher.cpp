@@ -191,9 +191,6 @@ int main()
     STARTUPINFOW si = {};
     PROCESS_INFORMATION pi = {};
 
-    auto kernel32 = LoadLibraryW(L"kernel32.dll");
-    auto create_process_addr = GetProcAddress(kernel32, "CreateProcessW");
-
     auto exec_path = platform::get_env_var(L"PATH");
     exec_path.append(L";");
     exec_path.append(modengine_dll_path.parent_path().native());
@@ -235,7 +232,7 @@ int main()
         &si,
         &pi,
         fs::absolute(modengine_dll_path).string().c_str(),
-        reinterpret_cast<PDETOUR_CREATE_PROCESS_ROUTINEW>(create_process_addr));
+        NULL);
 
     auto status = E_OK;
 

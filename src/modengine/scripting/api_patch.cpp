@@ -21,9 +21,8 @@ static bool replace_at_(uintptr_t addr, std::function<void(uintptr_t)> replace_c
     return true;
 }
 
-static bool replace_(const MemoryScanner& scanner, const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback)
-{
-    auto loc = scanner.find(pattern);
+static bool replace_(const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback) {
+    auto loc = memory_scanner_global->find(pattern);
     if (!loc) {
         return false;
     }
@@ -43,7 +42,7 @@ void bind_patch_api(ModEngine* modengine, sol::state_view& lua)
     });
 
     lua.set_function("patch_with_pattern", [](std::string pattern, std::string replacement) -> bool {
-        return replace_(*memory_scanner_global, pattern, replace_with(replacement.c_str()));
+        return replace_(pattern, replace_with(replacement.c_str()));
     });
 }
 }

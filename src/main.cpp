@@ -9,6 +9,7 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <modengine/settings_loader.h>
 
+
 namespace modengine {
 extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 }
@@ -59,6 +60,11 @@ static bool __cdecl tSteamAPIInit() {
 
 static bool mod_engine_start_on_steam_init() {
     auto steamApi = GetModuleHandleW(L"steam_api64.dll");
+
+    if (steamApi == NULL) {
+        throw std::runtime_error("Unable to load Steam API DLL");
+    }
+
     auto steamInit = GetProcAddress(steamApi, "SteamAPI_Init");
 
     if (steamInit == NULL) {

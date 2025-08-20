@@ -75,14 +75,15 @@ bool HookSet::hook_all()
             debug("Found address at 0x{0:08x}", addr);
             if (hook->mode == SCAN_CALL_INST) {
                 // Assume near call x64 instruction for now
-                int32_t offset = *((int32_t*)(addr + 1));
+                int32_t offset = 0;
+                std::memcpy(&offset, (void*)(addr + 1), sizeof(offset));
                 uintptr_t address = addr + NEAR_CALL_LENGTH + (int64_t)offset;
                 debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
 
                 // If the called function starts with a JMP, it's a thunk function that needs to be followed
                 if (*(uint8_t*)address == NEAR_JUMP_OPCODE_START) {
-                    offset = *((int32_t*)(address + 1));
-                    address = address + NEAR_JUMP_LENGTH + (int64_t)offset;
+                    std::memcpy(&offset, (void*)(address + 1), sizeof(offset));
+                    address += NEAR_JUMP_LENGTH + (int64_t)offset;
                     debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
                 }
                 hook->original = reinterpret_cast<GenericFunctionPointer>(address);

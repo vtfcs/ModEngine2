@@ -56,7 +56,8 @@ static void follow_and_replace_panic_mode(uintptr_t address) {
     const auto offset = *((int32_t*)(address + 2));
     const auto panic_mode_address = address + MOV_LENGTH + (int64_t)offset;
     debug("Found address: 0x{:08x}", panic_mode_address);
-    *((uint32_t*)panic_mode_address) = 0x02;
+    uint32_t panic_mode = 0x02;
+    std::memcpy((void*)panic_mode_address, &panic_mode, sizeof(panic_mode));
 }
 
 void ModEngineBaseExtension::on_attach() {
@@ -69,7 +70,7 @@ void ModEngineBaseExtension::on_attach() {
     register_patch(DS3 | SEKIRO, allocator_table_aob, increase_fmod_allocation_limits);
 
     // nop call to SetUnhandledExceptionFilter
-    register_patch(DS3, exception_filter_aob, 0x0C, replace_with<unsigned char>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
+    register_patch(DS3, exception_filter_aob, 0x0C, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
     register_patch(DS3, read_panic_mode_aob, 0x0A, follow_and_replace_panic_mode);

@@ -61,7 +61,7 @@ void ModLoaderExtension::on_attach()
     const auto config = get_config<ModLoaderConfig>();
 
     if (config.load_loose_params) {
-        register_patch(DS3, loose_params_aob_1, replace_with<uint8_t>({ 0xEB, 0x68 }));
+        register_patch(DS3, loose_params_aob_1, replace_with<uint8_t>({ 0xEB }));
         register_patch(DS3, loose_params_aob_2, replace_with<uint8_t>({ 0x0F, 0x84 }));
         register_patch(DS3, loose_params_aob_3, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
     }

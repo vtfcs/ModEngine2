@@ -7,8 +7,7 @@ namespace modengine::util {
 
 using namespace spdlog;
 
-char hex2bin(char c)
-{
+static constexpr char hex2bin(char c) {
     if ('0' <= c && c <= '9') return (c - '0');
     if ('A' <= c && c <= 'F') return (c - 'A' + 10);
     if ('a' <= c && c <= 'f') return (c - 'a' + 10);
@@ -17,17 +16,18 @@ char hex2bin(char c)
 
 template <bool use_wildcards>
 static auto hex_cvt(const char* input) {
-    ScanPattern result;
+
     std::stringstream input_stream { input };
     std::stringstream output;
+    std::vector<short> wildcards;
 
     short index = 0;
     while (!input_stream.eof()) {
         char lo;
         char hi;
 
-        input_stream >> lo;
         input_stream >> hi;
+        input_stream >> lo;
 
         if (input_stream.eof()) {
             break;
@@ -35,18 +35,16 @@ static auto hex_cvt(const char* input) {
 
         if (use_wildcards && lo == '?' && hi == '?') {
             output << (char)0;
-            result.wildcards.push_back(index);
+            wildcards.push_back(index);
         }
         else {
-            output << (char) (16 * hex2bin(lo) + hex2bin(hi));
+            output << (char) (16 * hex2bin(hi) + hex2bin(lo));
         }
         index++;
     }
 
     if constexpr (use_wildcards) {
-        result.signature = input;
-        result.pattern = output.str();
-        return result;
+        return ScanPattern { output.str(), std::move(wildcards), std::string{ input } };
     }
 	else {
         return output.str();

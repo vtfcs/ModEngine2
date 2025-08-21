@@ -3,8 +3,7 @@
 #include <windows.h>
 
 namespace modengine::util {
-std::filesystem::path system_directory()
-{
+std::filesystem::path system_directory() {
     TCHAR system_folder[MAX_PATH + 1];
     if (!GetSystemDirectory(system_folder, MAX_PATH + 1)) {
         throw std::runtime_error("GetSystemDirectory(..., MAX_PATH) failed");
@@ -13,8 +12,7 @@ std::filesystem::path system_directory()
     return { system_folder };
 }
 
-uintptr_t rva2addr(ptrdiff_t offset)
-{
+uintptr_t rva2addr(ptrdiff_t offset) {
     return (uintptr_t)GetModuleHandle(nullptr)+offset;
 }
 }

@@ -19,16 +19,15 @@ void ModEngineExtensionConnectorV1::register_hook(GameType type, ScannedHook<Gen
     }
 }
 
-void ModEngineExtensionConnectorV1::register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback)
-{
+void ModEngineExtensionConnectorV1::register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
     if (m_mod_engine->game_info().is_supported(type)) {
-        m_mod_engine->m_patches.push_back(std::make_unique<ScannedPatch>(pattern, replace_callback));
+        m_mod_engine->m_patches.push_back(std::make_unique<ScannedPatch>(pattern, replace_callback, patch_mem_type));
     }
 }
 
-void ModEngineExtensionConnectorV1::register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback) {
+void ModEngineExtensionConnectorV1::register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
     if (m_mod_engine->game_info().is_supported(type)) {
-        m_mod_engine->m_patches.push_back(std::make_unique<ScannedPatch>(pattern, offset, replace_callback));
+        m_mod_engine->m_patches.push_back(std::make_unique<ScannedPatch>(pattern, offset, replace_callback, patch_mem_type));
     }
 }
 
@@ -37,10 +36,9 @@ void ModEngineExtensionConnectorV1::install_hooks()
     m_mod_engine->m_hooks.hook_all();
 }
 
-void ModEngineExtensionConnectorV1::register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback)
-{
+void ModEngineExtensionConnectorV1::register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size, PatchMemoryType patch_mem_type) {
     if (m_mod_engine->game_info().is_supported(type)) {
-        m_mod_engine->m_patches.push_back(std::make_unique<FixedPatch>(addr, replace_callback));
+        m_mod_engine->m_patches.push_back(std::make_unique<FixedPatch>(addr, replace_callback, patch_size, patch_mem_type));
     }
 }
 

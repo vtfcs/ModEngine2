@@ -14,6 +14,8 @@ namespace modengine {
 extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 }
 
+extern HANDLE g_hProcess = NULL;
+
 using namespace modengine;
 using namespace spdlog;
 
@@ -102,8 +104,8 @@ static bool mod_engine_start_on_steam_init() {
     return true;
 }
 
-int WINAPI modengine_entrypoint(void)
-{
+int WINAPI modengine_entrypoint(void) {
+
     wchar_t dll_filename[MAX_PATH_NULL];
 
     // Grab the path to the modengine2.dll file, so we can locate the global
@@ -193,6 +195,8 @@ int WINAPI modengine_entrypoint(void)
 static bool attach(HMODULE hModule)
 {
     modengine_instance = hModule;
+
+    g_hProcess = GetCurrentProcess();
     
     hooked_entrypoint->original = reinterpret_cast<fnEntry>(DetourGetEntryPoint(nullptr));
     hooked_entrypoint->replacement = modengine_entrypoint;

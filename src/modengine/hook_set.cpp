@@ -53,12 +53,13 @@ bool HookSet::hook_all()
         if (hook->applied) {
             continue;
         }
+
+        debug("Applying hook with signature {}", hook->pattern.signature);
+
         {   // <---
             // Envelope in additional scope and let Detours act
             // once the original page protection has been restored by loc->second.~dtor()
             // Don't know and don't care how Detours deals with page protection
-
-            debug("Applying hook with signature {}", hook->pattern.signature);
 
             auto loc = memory_scanner_global->find(hook->pattern);
             if (!loc) {

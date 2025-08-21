@@ -5,14 +5,13 @@
 #include <functional>
 #include <iterator>
 
-#include "modengine/util/memory_scanner.h"
+#include "modengine/util/scan_pattern.h"
 
 namespace modengine {
 
 
 template <std::contiguous_iterator It>
-std::function<void(uintptr_t)> replace_with(It first, It last)
-{
+std::function<void(uintptr_t)> replace_with(It first, It last) {
     using T = std::iter_value_t<It>;
 
     auto size = std::distance(first, last);
@@ -41,32 +40,41 @@ public:
     virtual ~Patch() { }
 };
 
+typedef enum {
+    PATCH_MEM_CODE,
+    PATCH_MEM_DATA
+} PatchMemoryType;
+
 class FixedPatch : public Patch {
 
 public:
-    FixedPatch(uintptr_t location, std::function<void(uintptr_t)> replacement_callback)
+    FixedPatch(uintptr_t location, std::function<void(uintptr_t)> replacement_callback, uint16_t size, PatchMemoryType mem_type)
         : m_location(location)
         , m_replacement_callback(replacement_callback)
-    {
-    }
+        , m_size(size)
+        , m_mem_type(mem_type)
+    { }
 
     bool apply() override;
 
 private:
     uintptr_t m_location;
     std::function<void(uintptr_t)> m_replacement_callback;
+    uint16_t m_size;
+    PatchMemoryType m_mem_type;
 };
 
 class ScannedPatch : public Patch {
 public:
-    ScannedPatch(const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replacement_callback)
+    ScannedPatch(const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replacement_callback, PatchMemoryType mem_type)
         : m_pattern(pattern)
         , m_offset(offset)
         , m_replacement_callback(replacement_callback)
+        , m_mem_type(mem_type)
     { }
 
-    ScannedPatch(const ScanPattern& pattern, std::function<void(uintptr_t)> replacement_callback)
-        : ScannedPatch(pattern, 0, replacement_callback)
+    ScannedPatch(const ScanPattern& pattern, std::function<void(uintptr_t)> replacement_callback, PatchMemoryType mem_type)
+        : ScannedPatch(pattern, 0, replacement_callback, mem_type)
     { }
 
     bool apply() override;
@@ -75,5 +83,6 @@ private:
     ScanPattern m_pattern;
     int64_t m_offset;
     std::function<void(uintptr_t)> m_replacement_callback;
+    PatchMemoryType m_mem_type;
 };
 }

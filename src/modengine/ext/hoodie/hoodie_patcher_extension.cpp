@@ -24,14 +24,14 @@ void HoodiePatcherExtension::on_attach()
 
         auto buf = std::bit_cast<std::array<uint8_t, sizeof(mhko)>>(mhko);
 
-        register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(buf.begin(), buf.end()));
+        register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(buf.begin(), buf.end()), PATCH_MEM_CODE);
     }
 
     if (config.player_debug_anim_speed)
-        register_patch(DS3, util::rva2addr(HARD_OFFSET_PLAYER_ENABLE_DEBUG_ANIM_SPEED), replace_with<uint8_t>({ 0x01 }));
+        register_patch(DS3, util::rva2addr(HARD_OFFSET_PLAYER_ENABLE_DEBUG_ANIM_SPEED), replace_with<uint8_t>({ 0x01 }), 1, PATCH_MEM_DATA);
 
     if (config.enemy_debug_anim_speed)
-        register_patch(DS3, util::rva2addr(HARD_OFFSET_ENEMY_ENABLE_DEBUG_ANIM_SPEED), replace_with<uint8_t>({ 0x01 }));
+        register_patch(DS3, util::rva2addr(HARD_OFFSET_ENEMY_ENABLE_DEBUG_ANIM_SPEED), replace_with<uint8_t>({ 0x01 }), 1, PATCH_MEM_DATA);
 }
 
 void HoodiePatcherExtension::on_detach() {

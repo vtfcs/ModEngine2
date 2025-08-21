@@ -61,9 +61,9 @@ void ModLoaderExtension::on_attach()
     const auto config = get_config<ModLoaderConfig>();
 
     if (config.load_loose_params) {
-        register_patch(DS3, loose_params_aob_1, replace_with<uint8_t>({ 0xEB }));
-        register_patch(DS3, loose_params_aob_2, replace_with<uint8_t>({ 0x0F, 0x84 }));
-        register_patch(DS3, loose_params_aob_3, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }));
+        register_patch(DS3, loose_params_aob_1, replace_with<uint8_t>({ 0xEB }), PATCH_MEM_CODE);
+        register_patch(DS3, loose_params_aob_2, replace_with<uint8_t>({ 0x0F, 0x84 }), PATCH_MEM_CODE);
+        register_patch(DS3, loose_params_aob_3, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }), PATCH_MEM_CODE);
     }
 
     const auto kernel32_path = util::system_directory() / "kernel32.dll";

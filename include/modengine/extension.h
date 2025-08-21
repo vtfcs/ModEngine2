@@ -2,6 +2,7 @@
 
 #include "modengine/extension_logger.h"
 #include "modengine/hook.h"
+#include "modengine/patch.h"
 #include "modengine/game_type.h"
 #include "settings.h"
 
@@ -20,15 +21,13 @@ class ModEngineExtensionConnectorV1 {
 public:
     ModEngineExtensionConnectorV1(ModEngine* mod_engine)
         : m_mod_engine(mod_engine)
-    {
-    }
+    { }
 
 private:
     ModEngine* m_mod_engine;
 
 public:
-    virtual int connector_version()
-    {
+    virtual int connector_version() const {
         return 1;
     }
 
@@ -36,9 +35,9 @@ public:
     virtual void register_hook(GameType type, ScannedHook<GenericFunctionPointer>* hook);
     virtual void install_hooks();
 
-    virtual void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback);
-    virtual void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback);
-    virtual void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback);
+    virtual void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type);
+    virtual void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type);
+    virtual void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size, PatchMemoryType patch_mem_type);
 
     virtual ConfigReader create_config_reader(const char** names, size_t names_len);
     virtual ExtensionLogger* logger();
@@ -62,8 +61,7 @@ public:
     ModEngineExtension(const ModEngineExtension&) = delete;
 
     virtual ~ModEngineExtension()
-    {
-    }
+    { }
 
     virtual void on_attach() = 0;
     virtual void on_detach() = 0;
@@ -128,18 +126,17 @@ protected:
     }
 
     // TODO: ABI compatibility, std::string_view, std::function
-    inline void register_patch(GameType type, const std::string_view& raw_pattern, std::function<void(uintptr_t)> replace_callback)
-    {
+    inline void register_patch(GameType type, const std::string_view& raw_pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
         auto pattern = ScanPattern { raw_pattern.data(), {}, "" };
-        m_ext_connector->register_patch(type, pattern, replace_callback);
+        m_ext_connector->register_patch(type, pattern, replace_callback, patch_mem_type);
     }
 
-    inline void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback) {
-        m_ext_connector->register_patch(type, pattern, replace_callback);
+    inline void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
+        m_ext_connector->register_patch(type, pattern, replace_callback, patch_mem_type);
     }
 
-    inline void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback) {
-        m_ext_connector->register_patch(type, pattern, offset, replace_callback);
+    inline void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
+        m_ext_connector->register_patch(type, pattern, offset, replace_callback, patch_mem_type);
     }
 
     template <ConfigObject T>
@@ -151,9 +148,8 @@ protected:
     };
 
     // TODO: ABI compatibility, std::function
-    inline void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback)
-    {
-        m_ext_connector->register_patch(type, addr, replace_callback);
+    inline void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size = 4, PatchMemoryType patch_mem_type = PATCH_MEM_DATA) {
+        m_ext_connector->register_patch(type, addr, replace_callback, patch_size, patch_mem_type);
     }
 
     inline sol::state_view lua()

@@ -11,13 +11,10 @@
 #include <windows.h>
 #include <MINT.h>
 
-namespace modengine {
+#include "scan_pattern.h"
 
-struct ScanPattern {
-    std::string pattern;
-    std::vector<short> wildcards;
-    std::string signature;
-};
+
+namespace modengine {
 
 class MemoryScanner {
 public:
@@ -61,6 +58,10 @@ public:
 
         std::string_view view() const {
             return std::string_view { reinterpret_cast<char*>(m_base_address), m_region_size };
+        }
+
+        auto size() const {
+            return m_region_size;
         }
     };
 

@@ -3,24 +3,42 @@
 #include <spdlog/spdlog.h>
 
 #include "patch.h"
+#include "modengine/util/memory_scanner.h"
+
+
+extern HANDLE g_hProcess;
 
 namespace modengine {
 
 extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 
 bool ScannedPatch::apply() {
-    auto loc = memory_scanner_global->find(m_pattern);
 
     spdlog::debug("Applying patch with signature {}", m_pattern.signature);
 
-    if (!loc) {
-        spdlog::error("Could not find pattern {}", m_pattern.signature);
-        return false;
+    uintptr_t addr = 0;
+    SIZE_T patch_region_size = 0;
+
+    {
+        auto loc = memory_scanner_global->find(m_pattern);
+
+        if (!loc) {
+            spdlog::error("Could not find pattern {}", m_pattern.signature);
+            return false;
+        }
+
+        addr = loc->first + m_offset;
+        patch_region_size = loc->second.size();
+
+        spdlog::debug("Found address at 0x{0:08x}", addr);
+
+        m_replacement_callback(addr);
     }
 
-    spdlog::debug("Found address at 0x{0:08x}", loc->first + m_offset);
+    if (m_mem_type == PATCH_MEM_CODE) {
+        FlushInstructionCache(g_hProcess, (void*)addr, patch_region_size);
+    }
 
-    m_replacement_callback(loc->first + m_offset);
     return true;
 }
 
@@ -30,12 +48,16 @@ bool FixedPatch::apply() {
 
     DWORD original_protection;
 
-    if (!VirtualProtect((void*)m_location, 0x1000 /* PAGE_SIZE */, PAGE_EXECUTE_READWRITE, &original_protection)) {
+    if (!VirtualProtect((void*)m_location, m_size, PAGE_EXECUTE_READWRITE, &original_protection)) {
         throw std::runtime_error("Unable to change process memory protection flags");
     }
 
     m_replacement_callback(m_location);
-    VirtualProtect((void*)m_location, 0x1000, original_protection, &original_protection);
+    VirtualProtect((void*)m_location, m_size, original_protection, &original_protection);
+
+    if (m_mem_type == PATCH_MEM_CODE) {
+        FlushInstructionCache(g_hProcess, (void*)m_location, m_size);
+    }
 
     return true;
 }

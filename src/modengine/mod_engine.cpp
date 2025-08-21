@@ -45,7 +45,7 @@ void ModEngine::attach()
 
     int patch_count = 0;
 
-    for (auto& patch : m_patches) {
+    for (const auto& patch : m_patches) {
         if (patch->apply())
             ++patch_count;
     }

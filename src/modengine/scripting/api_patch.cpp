@@ -53,8 +53,7 @@ static bool replace_(const std::string_view& pattern, std::function<void(uintptr
     return true;
 }
 
-void bind_patch_api(ModEngine* modengine, sol::state_view& lua)
-{
+void bind_patch_api(ModEngine* modengine, sol::state_view& lua) {
     lua.set_function("hexstring", [](std::string value) -> std::string {
         return util::hex_string(value.c_str());
     });

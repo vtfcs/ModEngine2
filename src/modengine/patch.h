@@ -27,8 +27,7 @@ std::function<void(uintptr_t)> replace_with(It first, It last) {
 }
 
 template <typename T>
-std::function<void(uintptr_t)> replace_with(std::initializer_list<T> input)
-{
+std::function<void(uintptr_t)> replace_with(std::initializer_list<T> input) {
     return replace_with(input.begin(), input.end());
 }
 

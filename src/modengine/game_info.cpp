@@ -7,6 +7,9 @@
 #include <windows.h>
 #include <winver.h>
 
+#pragma comment(lib, "version.lib")
+
+
 namespace modengine {
 
 static const std::unordered_map<std::wstring, GameType> game_type_executables {

@@ -8,6 +8,7 @@
 #include "modengine/ext/profiling/profiling_extension.h"
 #include "modengine/ext/scylla/scyllahide_extension.h"
 #include "modengine/ext/hoodie/hoodie_patcher_extension.h"
+#include "modengine/ext/safe_havok/safe_havok_extension.h"
 
 #include <sol_ImGui.h>
 #include <fstream>
@@ -30,6 +31,7 @@ ModEngine::ModEngine(GameInfo game, Settings settings, ModEngineConfig config)
     // m_extensions.register_builtin_extension<DebugMenuDS3Extension>();
     m_extensions.register_builtin_extension<ModLoaderExtension>();
     m_extensions.register_builtin_extension<HoodiePatcherExtension>();
+    m_extensions.register_builtin_extension<SafeHavokExtension>();
     // m_extensions.register_builtin_extension<ProfilingExtension>();
     m_extensions.register_builtin_extension<ScyllaHideExtension>();
 }

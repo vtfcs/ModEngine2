@@ -57,6 +57,8 @@ add_library(modengine2 SHARED
         modengine/ext/profiling/thread_hooks.cpp
         modengine/ext/scylla/scyllahide_extension.cpp
         modengine/ext/hoodie/hoodie_patcher_extension.cpp
+        modengine/ext/safe_havok/safe_havok_extension.cpp
+        modengine/ext/safe_havok/hkb_hand_ik_controls_modifier.cpp
         modengine/util/hex_string.cpp
         modengine/util/platform.cpp
         ${IMGUI_SRC}

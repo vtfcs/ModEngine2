@@ -241,8 +241,8 @@ int main()
         status = E_CREATE_PROCESS_FAILED;
     }
 
-    CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
 
     return status;
 }

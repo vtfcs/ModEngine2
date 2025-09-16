@@ -125,12 +125,14 @@ bool HookSet::unhook_all()
 {
     DetourTransactionBegin();
 
-    for (const auto& hook : scanned_hooks) {
-        DetourDetach((PVOID*)&hook->original, (PVOID)hook->replacement);
+    for (const auto& hook : hooks) {
+        if (hook->applied)
+            DetourDetach((PVOID*)&hook->original, (PVOID)hook->replacement);
     }
 
-    for (const auto& hook : hooks) {
-        DetourDetach((PVOID*)&hook->original, (PVOID)hook->replacement);
+    for (const auto& hook : scanned_hooks) {
+        if (hook->applied)
+            DetourDetach((PVOID*)&hook->original, (PVOID)hook->replacement);
     }
 
     DetourTransactionCommit();

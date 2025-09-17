@@ -127,16 +127,16 @@ protected:
 
     // TODO: ABI compatibility, std::string_view, std::function
     inline void register_patch(GameType type, const std::string_view& raw_pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
-        auto pattern = ScanPattern { raw_pattern.data(), {}, "" };
-        m_ext_connector->register_patch(type, pattern, replace_callback, patch_mem_type);
+        auto pattern = ScanPattern { raw_pattern.data(), {}, "<UNKNOWN>" };
+        m_ext_connector->register_patch(type, pattern, std::move(replace_callback), patch_mem_type);
     }
 
     inline void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
-        m_ext_connector->register_patch(type, pattern, replace_callback, patch_mem_type);
+        m_ext_connector->register_patch(type, pattern, std::move(replace_callback), patch_mem_type);
     }
 
     inline void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type) {
-        m_ext_connector->register_patch(type, pattern, offset, replace_callback, patch_mem_type);
+        m_ext_connector->register_patch(type, pattern, offset, std::move(replace_callback), patch_mem_type);
     }
 
     template <ConfigObject T>
@@ -148,8 +148,8 @@ protected:
     };
 
     // TODO: ABI compatibility, std::function
-    inline void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size = 4, PatchMemoryType patch_mem_type = PATCH_MEM_DATA) {
-        m_ext_connector->register_patch(type, addr, replace_callback, patch_size, patch_mem_type);
+    inline void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size = 8, PatchMemoryType patch_mem_type = PATCH_MEM_DATA) {
+        m_ext_connector->register_patch(type, addr, std::move(replace_callback), patch_size, patch_mem_type);
     }
 
     inline sol::state_view lua()

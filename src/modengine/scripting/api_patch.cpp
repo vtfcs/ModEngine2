@@ -12,14 +12,12 @@ extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 
 namespace scripting {
 
-static constexpr DWORD PATCH_SIZE = 0x100;
-
 static bool replace_at_(uintptr_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size, PatchMemoryType mem_type) {
     return FixedPatch(addr, replace_callback, patch_size, mem_type).apply();
 }
 
 static bool replace_(const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType mem_type) {
-    auto scan_pattern = ScanPattern { pattern.data(), {}, "" };
+    auto scan_pattern = ScanPattern { pattern.data(), {}, "<UNKNOWN>" };
     return ScannedPatch(scan_pattern, 0, replace_callback, mem_type).apply();
 }
 

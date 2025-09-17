@@ -105,39 +105,22 @@ public:
         return std::nullopt;
     }
 
-    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern, const std::vector<short>& wildcards) const
-    {
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const ScanPattern& pattern) const {
+        if (pattern.wildcards.size() == 0)
+            return find(pattern.pattern);
+
         // Fairly naive scanner for now. A regex based scanner would probably be faster down the line
         for (const auto& region_info : m_memory_regions) {
             auto region = MemoryScannerRegion { region_info };
             const auto region_view = region.view();
-            std::string_view pattern_view = pattern;
-            for (int i = 0; i < region_view.length() - pattern_view.length(); i++) {
-                bool found = true;
-                int wildcard_index = 0;
-                size_t wildcard_length = wildcards.size();
-                for (int j = 0; j < pattern_view.length(); j++) {
-                    if (region_view[i + j] != pattern_view[j]) {
-                        if (wildcard_index < wildcard_length && wildcards[wildcard_index] == j) {
-                            wildcard_index++;
-                            continue;
-                        }
-                        found = false;
-                        break;
-                    }
-                }
-                if (found) {
-                    return std::make_pair(reinterpret_cast<uintptr_t>(&(region_view[i])), std::move(region));
-                }
+            const auto iter = pattern.search(region_view);
+
+            if (iter != region_view.end()) {
+                return std::make_pair(reinterpret_cast<uintptr_t>(&(*iter)), std::move(region));
             }
         }
 
         return std::nullopt;
-    }
-
-    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const ScanPattern& pattern) const {
-        bool use_wildcards = pattern.wildcards.size() != 0;
-        return use_wildcards ? find(pattern.pattern, pattern.wildcards) : find(pattern.pattern);
     }
 
     #if 0

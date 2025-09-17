@@ -61,7 +61,7 @@ struct ScannedHook {
 
     ScannedHook(HookScanMode _mode, ScanPattern _pattern, int64_t _offset, T _replacement)
         : mode(_mode)
-        , pattern(_pattern)
+        , pattern(std::move(_pattern))
         , offset(_offset)
         , original(nullptr)
         , replacement(_replacement)

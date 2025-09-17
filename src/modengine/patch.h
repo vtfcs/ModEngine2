@@ -49,7 +49,7 @@ class FixedPatch : public Patch {
 public:
     FixedPatch(uintptr_t location, std::function<void(uintptr_t)> replacement_callback, uint16_t size, PatchMemoryType mem_type)
         : m_location(location)
-        , m_replacement_callback(replacement_callback)
+        , m_replacement_callback(std::move(replacement_callback))
         , m_size(size)
         , m_mem_type(mem_type)
     { }
@@ -65,15 +65,15 @@ private:
 
 class ScannedPatch : public Patch {
 public:
-    ScannedPatch(const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replacement_callback, PatchMemoryType mem_type)
-        : m_pattern(pattern)
+    ScannedPatch(ScanPattern pattern, int64_t offset, std::function<void(uintptr_t)> replacement_callback, PatchMemoryType mem_type)
+        : m_pattern(std::move(pattern))
         , m_offset(offset)
-        , m_replacement_callback(replacement_callback)
+        , m_replacement_callback(std::move(replacement_callback))
         , m_mem_type(mem_type)
     { }
 
-    ScannedPatch(const ScanPattern& pattern, std::function<void(uintptr_t)> replacement_callback, PatchMemoryType mem_type)
-        : ScannedPatch(pattern, 0, replacement_callback, mem_type)
+    ScannedPatch(ScanPattern pattern, std::function<void(uintptr_t)> replacement_callback, PatchMemoryType mem_type)
+        : ScannedPatch(std::move(pattern), 0, std::move(replacement_callback), mem_type)
     { }
 
     bool apply() override;

@@ -14,7 +14,7 @@ extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 
 bool ScannedPatch::apply() {
 
-    spdlog::debug("Applying patch with signature {}", m_pattern.signature);
+    spdlog::debug("Searching for memory pattern {}", m_pattern.signature);
 
     uintptr_t addr = 0;
     SIZE_T patch_region_size = 0;
@@ -31,6 +31,7 @@ bool ScannedPatch::apply() {
         patch_region_size = loc->second.size();
 
         spdlog::debug("Found address at 0x{0:08x}", addr);
+        spdlog::debug("Applying patch at address 0x{:08x}", addr);
 
         m_replacement_callback(addr);
     }

@@ -73,7 +73,7 @@ private:
     }
 
 public:
-    ConfigReader(toml::table* root_, std::filesystem::path& rel_path_)
+    ConfigReader(toml::table* root_, const std::filesystem::path& rel_path_)
         : m_root(root_)
         , m_relative_path(rel_path_)
     {

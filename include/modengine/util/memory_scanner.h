@@ -109,7 +109,6 @@ public:
         if (pattern.wildcards.size() == 0)
             return find(pattern.pattern);
 
-        // Fairly naive scanner for now. A regex based scanner would probably be faster down the line
         for (const auto& region_info : m_memory_regions) {
             auto region = MemoryScannerRegion { region_info };
             const auto region_view = region.view();

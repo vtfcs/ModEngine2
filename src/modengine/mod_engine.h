@@ -30,6 +30,7 @@ struct ModEngineConfig {
 
 class ModEngine {
     friend class ModEngineExtensionConnectorV1;
+    friend class ModEngineExtensionConnectorV2;
 
 public:
     ModEngine(GameInfo game, Settings settings, ModEngineConfig config);

@@ -9,69 +9,146 @@ extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 
 using namespace spdlog;
 
-void HookSet::install(Hook<GenericFunctionPointer>* hook)
-{
-    assert(hook->applied == false);
-    hooks.push_back(std::unique_ptr<Hook<GenericFunctionPointer>>(hook));
+
+static uintptr_t get_address_from_scan(const ScannedHookData& scan_data) {
+    debug("Searching for instruction pattern {}", scan_data.pattern.signature);
+
+    auto loc = memory_scanner_global->find(scan_data.pattern);
+    if (!loc) {
+        error("Could not find pattern {}", scan_data.pattern.signature);
+        return 0; // Function can never be at address 0
+    }
+    auto addr = loc->first;
+
+    static constexpr int NEAR_CALL_LENGTH = 5;
+    static constexpr int NEAR_JUMP_LENGTH = NEAR_CALL_LENGTH;
+    static constexpr int NEAR_JUMP_OPCODE_START = 0xe9;
+
+    addr += scan_data.offset;
+    debug("Found address at 0x{0:08x}", addr);
+    if (scan_data.mode == SCAN_CALL_INST) {
+        // Assume near call x64 instruction for now
+        int32_t offset = 0;
+        std::memcpy(&offset, (void*)(addr + 1), sizeof(offset));
+        uintptr_t address = addr + NEAR_CALL_LENGTH + (int64_t)offset;
+        debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
+
+        // If the called function starts with a JMP, it's a thunk function that needs to be followed
+        if (*(uint8_t*)address == NEAR_JUMP_OPCODE_START) {
+            std::memcpy(&offset, (void*)(address + 1), sizeof(offset));
+            address += NEAR_JUMP_LENGTH + (int64_t)offset;
+            debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
+        }
+        return address;
+    }
+    
+    return addr;
 }
 
-void HookSet::install(ScannedHook<GenericFunctionPointer>* hook)
-{
-    assert(hook->applied == false);
-    scanned_hooks.push_back(std::unique_ptr<ScannedHook<GenericFunctionPointer>>(hook));
+
+struct HookDataValidBindVisitor {
+    Hook<GenericFunctionPointer>* hook;
+
+    bool operator ()(const NoHookData& data) {
+        return hook->original != nullptr && hook->replacement != nullptr;
+    }
+
+    bool operator ()(const ScannedHookData& data) {
+        return hook->replacement != nullptr && !data.pattern.pattern.empty();
+    }
+
+    bool operator ()(legacy::Hook<GenericFunctionPointer>* data) {
+        return data->original != nullptr && data->replacement != nullptr;
+    }
+
+    bool operator ()(legacy::ScannedHook<GenericFunctionPointer>* data) {
+        return data->replacement != nullptr && !data->pattern.pattern.empty();
+    }
+};
+
+
+bool HookDataBinder::valid_hook_binding(Key hook, const Data& data) {
+    return std::visit(HookDataValidBindVisitor { hook }, data);
 }
+
+
+struct HookDataProcessVisitor {
+    Hook<GenericFunctionPointer>* hook;
+
+    bool operator ()(const NoHookData& data) {
+        return true;
+    }
+
+    bool operator ()(const ScannedHookData& data) {
+        if (auto address = get_address_from_scan(data); address) {
+            hook->original = (GenericFunctionPointer)address;
+            return true;
+        }
+        return false;
+    }
+
+    bool operator ()(legacy::Hook<GenericFunctionPointer>* data) {
+        hook->original = data->original;
+        hook->replacement = data->replacement;
+        return true;
+    }
+
+    bool operator ()(legacy::ScannedHook<GenericFunctionPointer>* data) {
+        auto pattern = ScanPattern { data->pattern.pattern, data->pattern.wildcards, "<UNKNOWN>" };
+        auto scan_data = ScannedHookData { std::move(pattern), data->offset, data->mode };
+        if (auto address = get_address_from_scan(scan_data); address) {
+            hook->original = (GenericFunctionPointer)address;
+            hook->replacement = data->replacement;
+            return true;
+        }
+        return false;
+    }
+};
+
+
+void HookDataBinder::process_all(std::vector<Hook<GenericFunctionPointer>*>& hooks) {
+    for (const auto& binding : hook_data) {
+        if (binding.first->applied)
+            continue;
+
+        if (std::visit(HookDataProcessVisitor{ binding.first }, binding.second)) {
+            hooks.push_back(binding.first);
+        }
+    }
+}
+
+struct HookDataUpdateVisitor {
+    Hook<GenericFunctionPointer>* hook;
+
+    void operator ()(const NoHookData& data) { }
+
+    void operator ()(const ScannedHookData& data) { }
+
+    void operator ()(legacy::Hook<GenericFunctionPointer>* data) {
+        if (hook->applied) {
+            data->original = hook->original;
+            data->applied = true;
+        }
+    }
+
+    void operator ()(legacy::ScannedHook<GenericFunctionPointer>* data) {
+        if (hook->applied) {
+            data->original = hook->original;
+            data->applied = true;
+        }
+    }
+};
+
+void HookDataBinder::update_all() {
+    for (const auto& binding : hook_data) {
+        std::visit(HookDataUpdateVisitor { binding.first }, binding.second);
+    }
+}
+
 
 bool HookSet::hook_all()
 {
-    std::vector<std::pair<uintptr_t, int>> scanned_hook_addresses;
-    scanned_hook_addresses.reserve(scanned_hooks.size());
-
-    // Separate memory scans from Detour actions, such that
-    // no manual modification to any page protection is done between DetourTransactionBegin and DetourTransactionCommit
-    for (int scanned_hook_index = 0; const auto& hook : scanned_hooks) {
-        int idx = scanned_hook_index++;
-
-        if (hook->applied) {
-            continue;
-        }
-
-        debug("Searching for instruction pattern {}", hook->pattern.signature);
-
-        auto loc = memory_scanner_global->find(hook->pattern);
-        if (!loc) {
-            error("Could not find pattern {}", hook->pattern.signature);
-            continue;
-        }
-        auto addr = loc->first;
-
-        static constexpr int NEAR_CALL_LENGTH = 5;
-        static constexpr int NEAR_JUMP_LENGTH = NEAR_CALL_LENGTH;
-        static constexpr int NEAR_JUMP_OPCODE_START = 0xe9;
-
-        addr += hook->offset;
-        debug("Found address at 0x{0:08x}", addr);
-        if (hook->mode == SCAN_CALL_INST) {
-            // Assume near call x64 instruction for now
-            int32_t offset = 0;
-            std::memcpy(&offset, (void*)(addr + 1), sizeof(offset));
-            uintptr_t address = addr + NEAR_CALL_LENGTH + (int64_t)offset;
-            debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
-
-            // If the called function starts with a JMP, it's a thunk function that needs to be followed
-            if (*(uint8_t*)address == NEAR_JUMP_OPCODE_START) {
-                std::memcpy(&offset, (void*)(address + 1), sizeof(offset));
-                address += NEAR_JUMP_LENGTH + (int64_t)offset;
-                debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
-            }
-            scanned_hook_addresses.emplace_back(address, idx);
-        }
-        else {
-            scanned_hook_addresses.emplace_back(addr, idx);
-        }
-
-        hook->applied = true;
-    }
-
+    hook_binder.process_all(installed_hooks);
 
     auto txn_status = DetourTransactionBegin();
 
@@ -81,7 +158,7 @@ bool HookSet::hook_all()
 
     auto count = 0;
 
-    for (const auto& hook : hooks) {
+    for (const auto& hook : installed_hooks) {
         if (hook->applied) {
             continue;
         }
@@ -99,25 +176,11 @@ bool HookSet::hook_all()
         count++;
     }
 
-    for (const auto& [address, idx] : scanned_hook_addresses) {
-        debug("Applying hook at address 0x{:08x}", address);
-
-        const auto& hook = scanned_hooks[idx];
-
-        hook->original = reinterpret_cast<GenericFunctionPointer>(address);
-
-        txn_status = DetourAttach((PVOID*)&hook->original, (PVOID)hook->replacement);
-
-        if (txn_status != NO_ERROR) {
-            (void)DetourTransactionAbort();
-            break;
-        }
-
-        count++;
-    }
-
     info("Applied {} hooks", count);
     txn_status = DetourTransactionCommit();
+
+    hook_binder.update_all();
+
     return txn_status == NO_ERROR;
 }
 
@@ -125,17 +188,15 @@ bool HookSet::unhook_all()
 {
     DetourTransactionBegin();
 
-    for (const auto& hook : hooks) {
-        if (hook->applied)
-            DetourDetach((PVOID*)&hook->original, (PVOID)hook->replacement);
-    }
-
-    for (const auto& hook : scanned_hooks) {
+    for (const auto& hook : installed_hooks) {
         if (hook->applied)
             DetourDetach((PVOID*)&hook->original, (PVOID)hook->replacement);
     }
 
     DetourTransactionCommit();
+
+    hook_binder.update_all();
+
     return true;
 }
 

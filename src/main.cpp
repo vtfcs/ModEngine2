@@ -28,7 +28,7 @@ static fs::path game_path;
 typedef int(WINAPI* fnEntry)(void);
 
 std::shared_ptr<ModEngine> modengine::mod_engine_global;
-auto hooked_entrypoint = new Hook<fnEntry>();
+auto hooked_entrypoint = Hook<fnEntry>();
 HookSet entry_hook_set;
 
 std::shared_ptr<MemoryScanner> modengine::memory_scanner_global;
@@ -189,7 +189,7 @@ int WINAPI modengine_entrypoint(void) {
         mod_engine_start();
     }
 
-    return hooked_entrypoint->original();
+    return hooked_entrypoint.original();
 }
 
 static bool attach(HMODULE hModule)
@@ -198,9 +198,9 @@ static bool attach(HMODULE hModule)
 
     g_hProcess = GetCurrentProcess();
     
-    hooked_entrypoint->original = reinterpret_cast<fnEntry>(DetourGetEntryPoint(nullptr));
-    hooked_entrypoint->replacement = modengine_entrypoint;
-    entry_hook_set.install(reinterpret_cast<Hook<modengine::GenericFunctionPointer>*>(hooked_entrypoint));
+    hooked_entrypoint.original = reinterpret_cast<fnEntry>(DetourGetEntryPoint(nullptr));
+    hooked_entrypoint.replacement = modengine_entrypoint;
+    entry_hook_set.install(reinterpret_cast<Hook<modengine::GenericFunctionPointer>*>(&hooked_entrypoint));
     entry_hook_set.hook_all();
 
     return true;

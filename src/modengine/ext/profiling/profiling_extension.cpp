@@ -38,10 +38,10 @@ void ProfilingExtension::on_attach()
     }
 
     // Hooks main loop to install Optick main loop event
-    register_hook(DS3, hooked_MainLoop);
+    register_hook(DS3, &hooked_MainLoop);
 
     // Registers engine created DLThreads with Optick
-    register_hook(DS3, hooked_DLThreadHandler);
+    register_hook(DS3, &hooked_DLThreadHandler);
 
     // Zones for functions called by the main loop tick
     install_profiler_zone(0x140ee4d10, "fun_140ee4d10");

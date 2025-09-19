@@ -81,7 +81,7 @@ std::optional<std::wstring> normalize_filename(const std::wstring path) {
     return {};
 }
 
-ScannedHook<decltype(&ak_file_location_resolver_open)>* hooked_ak_file_location_resolver_open = new ScannedHook<decltype(&ak_file_location_resolver_open)>();
+Hook<decltype(&ak_file_location_resolver_open)> hooked_ak_file_location_resolver_open = Hook<decltype(&ak_file_location_resolver_open)>();
 
 void* __cdecl ak_file_location_resolver_open(UINT64 p1, wchar_t* path, AKOpenMode openMode, UINT64 p4, UINT64 p5, UINT64 p6)
 {
@@ -90,17 +90,17 @@ void* __cdecl ak_file_location_resolver_open(UINT64 p1, wchar_t* path, AKOpenMod
 
     auto normalized = normalize_filename(lookup);
     if (!normalized.has_value()) {
-        return hooked_ak_file_location_resolver_open->original(p1, path, openMode, p4, p5, p6);
+        return hooked_ak_file_location_resolver_open.original(p1, path, openMode, p4, p5, p6);
     }
 
     auto filename = normalized.value();
     auto override = find_override(filename);
     if (!override.has_value()) {
-        return hooked_ak_file_location_resolver_open->original(p1, path, openMode, p4, p5, p6);
+        return hooked_ak_file_location_resolver_open.original(p1, path, openMode, p4, p5, p6);
     }
 
     auto override_path_string = override.value().wstring();
-    return hooked_ak_file_location_resolver_open->original(p1, override_path_string.data(), AKOpenMode::READ, p4, p5, p6);
+    return hooked_ak_file_location_resolver_open.original(p1, override_path_string.data(), AKOpenMode::READ, p4, p5, p6);
 }
 
 }

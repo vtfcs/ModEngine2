@@ -196,7 +196,7 @@ void DebugMenuDS3Extension::DelayedPatches()
     //Enable ChrDbgDraw
     //MemcpyProtected(0x1408D8049, 5, mov1ToAlBytes);
 
-    reapply();
+    //reapply();
 }
 
 static void setup_vtables()

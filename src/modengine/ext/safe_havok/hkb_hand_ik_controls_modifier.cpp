@@ -47,7 +47,7 @@ struct hkbGeneratorOutput {
 
     struct Tracks {
         TrackMasterHeader m_masterHeader;
-        TrackHeader m_trackHeaders[0];
+        TrackHeader m_trackHeaders[1]; // flexible array
     };
 
     Tracks* m_tracks;

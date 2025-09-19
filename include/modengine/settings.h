@@ -44,9 +44,7 @@ class ConfigReader;
 template <typename T>
 concept ConfigObject = requires(T obj, ConfigReader t)
 {
-    {
-        obj.from_toml(t)
-        } -> std::same_as<bool>;
+    { obj.from_toml(t) } -> std::same_as<bool>;
 };
 
 class ConfigReader {

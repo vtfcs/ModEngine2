@@ -23,7 +23,7 @@ public:
         : m_mod_engine(mod_engine)
     { }
 
-private:
+protected:
     ModEngine* m_mod_engine;
 
 public:
@@ -31,20 +31,39 @@ public:
         return 1;
     }
 
-    virtual void register_hook(GameType type, Hook<GenericFunctionPointer>* hook);
-    virtual void register_hook(GameType type, ScannedHook<GenericFunctionPointer>* hook);
+    virtual void register_hook(GameType type, legacy::Hook<GenericFunctionPointer>* hook);
+    virtual void register_hook(GameType type, legacy::ScannedHook<GenericFunctionPointer>* hook);
     virtual void install_hooks();
 
-    virtual void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type);
-    virtual void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type);
-    virtual void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size, PatchMemoryType patch_mem_type);
+    virtual void register_patch(GameType type, const std::string_view& signature, std::function<void(uintptr_t)> replace_callback);
+    virtual void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback);
 
     virtual ConfigReader create_config_reader(const char** names, size_t names_len);
     virtual ExtensionLogger* logger();
     virtual lua_State* lua();
 };
 
-using ModEngineExtensionConnector = ModEngineExtensionConnectorV1;
+class ModEngineExtensionConnectorV2 : public ModEngineExtensionConnectorV1 {
+
+    int connector_version() const override {
+        return 2;
+    }
+
+public:
+    ModEngineExtensionConnectorV2(ModEngine* mod_engine)
+        :
+        ModEngineExtensionConnectorV1(mod_engine)
+    { }
+
+    virtual void register_hook(GameType type, Hook<GenericFunctionPointer>* hook);
+    virtual void register_hook(GameType type, Hook<GenericFunctionPointer>* hook, ScannedHookData scan_data);
+
+    virtual void register_patch(GameType type, const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type);
+    virtual void register_patch(GameType type, const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback, PatchMemoryType patch_mem_type);
+    virtual void register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback, uint16_t patch_size, PatchMemoryType patch_mem_type);
+};
+
+using ModEngineExtensionConnector = ModEngineExtensionConnectorV2;
 
 class ModEngineExtension {
 public:
@@ -68,10 +87,6 @@ public:
     virtual const char* id() const = 0;
 
 protected:
-    void reapply()
-    {
-        m_ext_connector->install_hooks();
-    }
 
     template <typename T>
     void register_hook(GameType type, Hook<T> *hook, const std::wstring& module_name, const std::string& function, T detour)
@@ -109,20 +124,11 @@ protected:
     }
 
     template <typename T>
-    void register_hook(GameType type, ScannedHook<T> *hook, const ScanPattern &signature, int64_t offset, T detour, HookScanMode mode)
+    void register_hook(GameType type, Hook<T> *hook, const ScanPattern &signature, int64_t offset, T detour, HookScanMode mode)
     {
-        hook->mode = mode;
-        hook->pattern = signature;
-        hook->offset = offset;
         hook->replacement = detour;
 
-        m_ext_connector->register_hook(type, (ScannedHook<GenericFunctionPointer>*) hook);
-    }
-
-    template <typename T>
-    void register_hook(GameType type, ScannedHook<T> *hook)
-    {
-        m_ext_connector->register_hook(type, (ScannedHook<GenericFunctionPointer>*)hook);
+        m_ext_connector->register_hook(type, (Hook<GenericFunctionPointer>*)hook, ScannedHookData { signature, offset, mode });
     }
 
     // TODO: ABI compatibility, std::string_view, std::function

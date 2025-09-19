@@ -36,4 +36,12 @@ struct ScanPattern {
     }
 };
 
+// Extension Connector Version 1 API
+namespace legacy {
+struct ScanPattern {
+    std::string pattern;
+    std::vector<short> wildcards;
+};
+}
+
 }

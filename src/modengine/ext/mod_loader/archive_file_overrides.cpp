@@ -45,11 +45,11 @@ namespace modengine::ext {
 concurrency::concurrent_unordered_map<std::wstring, std::optional<std::filesystem::path>> archive_override_paths;
 concurrency::concurrent_unordered_map<std::wstring, std::optional<std::filesystem::path>> file_override_paths;
 
-Hook<fpCreateFileW>* hooked_CreateFileW = new Hook<fpCreateFileW>();
-ScannedHook<decltype(&virtual_to_archive_path_ds3)>* hooked_virtual_to_archive_path_ds3 = new ScannedHook<decltype(&virtual_to_archive_path_ds3)>();
-Hook<decltype(&virtual_to_archive_path_ds2)>* hooked_virtual_to_archive_path_ds2 = new Hook<decltype(&virtual_to_archive_path_ds2)>();
-ScannedHook<decltype(&virtual_to_archive_path_sekiro)>* hooked_virtual_to_archive_path_sekiro = new ScannedHook<decltype(&virtual_to_archive_path_sekiro)>();
-ScannedHook<decltype(&virtual_to_archive_path_eldenring)>* hooked_virtual_to_archive_path_eldenring = new ScannedHook<decltype(&virtual_to_archive_path_eldenring)>();
+Hook<fpCreateFileW> hooked_CreateFileW = Hook<fpCreateFileW>();
+Hook<decltype(&virtual_to_archive_path_ds3)> hooked_virtual_to_archive_path_ds3 = Hook<decltype(&virtual_to_archive_path_ds3)>();
+Hook<decltype(&virtual_to_archive_path_ds2)> hooked_virtual_to_archive_path_ds2 = Hook<decltype(&virtual_to_archive_path_ds2)>();
+Hook<decltype(&virtual_to_archive_path_sekiro)> hooked_virtual_to_archive_path_sekiro = Hook<decltype(&virtual_to_archive_path_sekiro)>();
+Hook<decltype(&virtual_to_archive_path_eldenring)> hooked_virtual_to_archive_path_eldenring = Hook<decltype(&virtual_to_archive_path_eldenring)>();
 
 concurrency::concurrent_vector<std::wstring> hooked_file_roots;
 
@@ -174,7 +174,7 @@ HANDLE WINAPI tCreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwSh
             trace(L"Loading overriden path {}", override);
 
             for (int i = 0; i < 10; i++) {
-                HANDLE res = hooked_CreateFileW->original(
+                HANDLE res = hooked_CreateFileW.original(
                     override,
                     dwDesiredAccess,
                     dwShareMode,
@@ -192,7 +192,7 @@ HANDLE WINAPI tCreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwSh
         }
     }
 
-    return hooked_CreateFileW->original(
+    return hooked_CreateFileW.original(
         lpFileName,
         dwDesiredAccess,
         dwShareMode,
@@ -204,7 +204,7 @@ HANDLE WINAPI tCreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwSh
 
 void* __cdecl virtual_to_archive_path_ds3(DLString<modengine::GameType::DS3, wchar_t>* path, UINT64 p2, UINT64 p3, DLString<modengine::GameType::DS3, wchar_t>* p4, UINT64 p5, UINT64 p6)
 {
-    auto res = static_cast<DLString<modengine::GameType::DS3, wchar_t>*>(hooked_virtual_to_archive_path_ds3->original(path, p2, p3, p4, p5, p6));
+    auto res = static_cast<DLString<modengine::GameType::DS3, wchar_t>*>(hooked_virtual_to_archive_path_ds3.original(path, p2, p3, p4, p5, p6));
 
     if (res != nullptr) {
         process_archive_path(res->str(), res->length);
@@ -215,12 +215,12 @@ void* __cdecl virtual_to_archive_path_ds3(DLString<modengine::GameType::DS3, wch
 
 void* __cdecl virtual_to_archive_path_ds2(LPVOID p1, dlstring_t* path)
 {
-    return hooked_virtual_to_archive_path_ds2->original(p1, path);
+    return hooked_virtual_to_archive_path_ds2.original(p1, path);
 }
 
 void* __cdecl virtual_to_archive_path_sekiro(DLString<modengine::GameType::SEKIRO, wchar_t>* path, UINT64 p2, UINT64 p3, DLString<modengine::GameType::SEKIRO, wchar_t>* p4, UINT64 p5, UINT64 p6)
 {
-    auto res = static_cast<DLString<modengine::GameType::SEKIRO, wchar_t>*>(hooked_virtual_to_archive_path_sekiro->original(path, p2, p3, p4, p5, p6));
+    auto res = static_cast<DLString<modengine::GameType::SEKIRO, wchar_t>*>(hooked_virtual_to_archive_path_sekiro.original(path, p2, p3, p4, p5, p6));
 
     if (res != nullptr) {
         process_archive_path(res->str(), res->length);
@@ -231,7 +231,7 @@ void* __cdecl virtual_to_archive_path_sekiro(DLString<modengine::GameType::SEKIR
 
 void* __cdecl virtual_to_archive_path_eldenring(DLString<modengine::GameType::SEKIRO, wchar_t>* path, UINT64 p2, UINT64 p3, UINT64 p4, UINT64 p5, UINT64 p6)
 {
-    auto res = hooked_virtual_to_archive_path_eldenring->original(path, p2, p3, p4, p5, p6);
+    auto res = hooked_virtual_to_archive_path_eldenring.original(path, p2, p3, p4, p5, p6);
 
     if (path != nullptr) {
         process_archive_path(path->str(), path->length);

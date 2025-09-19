@@ -11,6 +11,53 @@ using GenericFunctionPointer = void (*)();
 
 template <typename T>
 struct Hook {
+
+    Hook()
+        : original(nullptr)
+        , replacement(nullptr)
+        , applied(false)
+    {
+    }
+
+    Hook(T _original, T _replacement)
+        : original(_original)
+        , replacement(_replacement)
+        , applied(false)
+    {
+    }
+
+    Hook(uintptr_t original, T replacement)
+        :
+        Hook((T)original, replacement)
+    {}
+
+    ~Hook()
+    {
+        spdlog::debug("Destroying Hook");
+    }
+
+    T original;
+    T replacement;
+    bool applied;
+};
+
+
+typedef enum {
+    SCAN_FUNCTION, // The scanned result is the beginning of the target function
+    SCAN_CALL_INST, // The scanned result is a call instruction to the target function
+} HookScanMode;
+
+struct ScannedHookData {
+    ScanPattern pattern;
+    int64_t offset;
+    HookScanMode mode;
+};
+
+// Extension Connector Version 1 API
+namespace legacy {
+
+template <typename T>
+struct Hook {
     Hook()
         : original(nullptr)
         , replacement(nullptr)
@@ -32,7 +79,8 @@ struct Hook {
     {
     }
 
-    ~Hook() {
+    ~Hook()
+    {
         spdlog::debug("Destroying Hook");
     }
 
@@ -40,12 +88,6 @@ struct Hook {
     T original;
     T replacement;
 };
-
-typedef enum
-{
-    SCAN_FUNCTION,  // The scanned result is the beginning of the target function
-    SCAN_CALL_INST, // The scanned result is a call instruction to the target function
-} HookScanMode;
 
 template <typename T>
 struct ScannedHook {
@@ -69,7 +111,8 @@ struct ScannedHook {
     {
     }
 
-    ~ScannedHook() {
+    ~ScannedHook()
+    {
         spdlog::debug("Destroying ScannedHook");
     }
 
@@ -80,5 +123,6 @@ struct ScannedHook {
     T original;
     T replacement;
 };
+}
 
 }

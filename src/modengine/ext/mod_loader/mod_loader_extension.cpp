@@ -68,13 +68,13 @@ void ModLoaderExtension::on_attach()
 
     const auto kernel32_path = util::system_directory() / "kernel32.dll";
 
-    register_hook(ALL, hooked_CreateFileW, kernel32_path.wstring(), "CreateFileW", tCreateFileW);
-    register_hook(DS3, hooked_virtual_to_archive_path_ds3, virtual_to_archive_path_ds3_aob, 0x0, virtual_to_archive_path_ds3, SCAN_FUNCTION);
-    register_hook(SEKIRO, hooked_virtual_to_archive_path_sekiro, virtual_to_archive_path_sekiro_aob, 0x0, virtual_to_archive_path_sekiro, SCAN_FUNCTION);
-    register_hook(ELDEN_RING, hooked_virtual_to_archive_path_eldenring, virtual_to_archive_path_er_aob, 0x3, virtual_to_archive_path_eldenring, SCAN_CALL_INST);
-    register_hook(ARMORED_CORE_6, hooked_virtual_to_archive_path_eldenring, virtual_to_archive_path_ac6_aob, 0x3, virtual_to_archive_path_eldenring, SCAN_CALL_INST);
-    register_hook(ELDEN_RING, hooked_ak_file_location_resolver_open, ak_file_location_resolver_open_aob, 0x1E, ak_file_location_resolver_open, SCAN_CALL_INST);
-    register_hook(ARMORED_CORE_6, hooked_ak_file_location_resolver_open, ak_file_location_resolver_open_aob, 0x1E, ak_file_location_resolver_open, SCAN_CALL_INST);
+    register_hook(ALL, &hooked_CreateFileW, kernel32_path.wstring(), "CreateFileW", tCreateFileW);
+    register_hook(DS3, &hooked_virtual_to_archive_path_ds3, virtual_to_archive_path_ds3_aob, 0x0, virtual_to_archive_path_ds3, SCAN_FUNCTION);
+    register_hook(SEKIRO, &hooked_virtual_to_archive_path_sekiro, virtual_to_archive_path_sekiro_aob, 0x0, virtual_to_archive_path_sekiro, SCAN_FUNCTION);
+    register_hook(ELDEN_RING, &hooked_virtual_to_archive_path_eldenring, virtual_to_archive_path_er_aob, 0x3, virtual_to_archive_path_eldenring, SCAN_CALL_INST);
+    register_hook(ARMORED_CORE_6, &hooked_virtual_to_archive_path_eldenring, virtual_to_archive_path_ac6_aob, 0x3, virtual_to_archive_path_eldenring, SCAN_CALL_INST);
+    register_hook(ELDEN_RING, &hooked_ak_file_location_resolver_open, ak_file_location_resolver_open_aob, 0x1E, ak_file_location_resolver_open, SCAN_CALL_INST);
+    register_hook(ARMORED_CORE_6, &hooked_ak_file_location_resolver_open, ak_file_location_resolver_open_aob, 0x1E, ak_file_location_resolver_open, SCAN_CALL_INST);
 
     for (const auto& mod : config.mods) {
         if (!mod.enabled) {

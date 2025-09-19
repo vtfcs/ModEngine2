@@ -25,7 +25,7 @@ ModEngine::ModEngine(GameInfo game, Settings settings, ModEngineConfig config)
     , m_game(game)
     , m_hooks()
     , m_settings(settings)
-    , m_extensions(new ModEngineExtensionConnectorV1(this))
+    , m_extensions(new ModEngineExtensionConnectorV2(this))
 {
     m_extensions.register_builtin_extension<ModEngineBaseExtension>();
     // m_extensions.register_builtin_extension<DebugMenuDS3Extension>();

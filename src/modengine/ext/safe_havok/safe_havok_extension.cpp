@@ -9,7 +9,7 @@
 
 namespace modengine::ext {
 
-static auto hooked_hkbHandIkControls_modify = new ScannedHook<decltype(&detail::hkbHandIkControlsModifierUtils::modifyInternal)>();
+static auto hooked_hkbHandIkControls_modify = Hook<decltype(&detail::hkbHandIkControlsModifierUtils::modifyInternal)>();
 
 void SafeHavokExtension::on_attach() {
 
@@ -19,7 +19,7 @@ void SafeHavokExtension::on_attach() {
     const auto config = get_config<SafeHavokConfig>();
 
     if (config.hand_index_bounds_check) {
-        register_hook(DS3, hooked_hkbHandIkControls_modify, hand_ik_controls_modify_aob, 0x0,
+        register_hook(DS3, &hooked_hkbHandIkControls_modify, hand_ik_controls_modify_aob, 0x0,
             &detail::hkbHandIkControlsModifierUtils::modifyInternal, SCAN_FUNCTION);
     }
 }

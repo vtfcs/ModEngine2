@@ -9,5 +9,15 @@ mods = [
     { enabled = true, name = "default", path = "mod" }
 ]
 
+[extension.hoodie_patcher]
+enabled = true
+max_hk_objects = 0x4000
+enable_debug_anim_speed_player = false
+enable_debug_anim_speed_enemy = false
+
+[extension.safe_havok]
+enabled = true
+hand_index_bounds_check = true
+
 [extension.scylla_hide]
 enabled = true

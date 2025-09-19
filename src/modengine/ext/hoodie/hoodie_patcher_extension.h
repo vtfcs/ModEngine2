@@ -10,15 +10,15 @@ struct HoodiePatcherConfig {
 
     static constexpr int DEFAULT_MAX_HK_OBJECTS = 0x2000;
 
-    int max_hk_objects;
-    bool player_debug_anim_speed;
-    bool enemy_debug_anim_speed;
+    int maximum_hk_objects;
+    bool enable_debug_anim_speed_player;
+    bool enable_debug_anim_speed_enemy;
 
     bool from_toml(ConfigReader& config)
     {
-        max_hk_objects = config.read_config_option<int>({ "max_hk_objects" }).value_or(DEFAULT_MAX_HK_OBJECTS);
-        player_debug_anim_speed = config.read_config_option<bool>({ "player_debug_anim_speed" }).value_or(false);
-        enemy_debug_anim_speed = config.read_config_option<bool>({ "enemy_debug_anim_speed" }).value_or(false);
+        maximum_hk_objects = config.read_config_option<int>({ "max_hk_objects" }).value_or(DEFAULT_MAX_HK_OBJECTS);
+        enable_debug_anim_speed_player = config.read_config_option<bool>({ "enable_debug_anim_speed_player" }).value_or(false);
+        enable_debug_anim_speed_enemy = config.read_config_option<bool>({ "enable_debug_anim_speed_enemy" }).value_or(false);
 
         return true;
     }

@@ -61,7 +61,7 @@ private:
         return "mod_loader";
     }
 
-    std::optional<std::filesystem::path> resolve_mod_path(const ModInfo& mod);
+    static std::optional<std::filesystem::path> resolve_mod_path(const ModInfo& mod);
 };
 
 }

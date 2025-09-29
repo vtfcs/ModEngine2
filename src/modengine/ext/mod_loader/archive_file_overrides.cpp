@@ -45,11 +45,11 @@ namespace modengine::ext {
 concurrency::concurrent_unordered_map<std::wstring, std::optional<std::filesystem::path>> archive_override_paths;
 concurrency::concurrent_unordered_map<std::wstring, std::optional<std::filesystem::path>> file_override_paths;
 
-Hook<fpCreateFileW> hooked_CreateFileW = Hook<fpCreateFileW>();
-Hook<decltype(&virtual_to_archive_path_ds3)> hooked_virtual_to_archive_path_ds3 = Hook<decltype(&virtual_to_archive_path_ds3)>();
-Hook<decltype(&virtual_to_archive_path_ds2)> hooked_virtual_to_archive_path_ds2 = Hook<decltype(&virtual_to_archive_path_ds2)>();
-Hook<decltype(&virtual_to_archive_path_sekiro)> hooked_virtual_to_archive_path_sekiro = Hook<decltype(&virtual_to_archive_path_sekiro)>();
-Hook<decltype(&virtual_to_archive_path_eldenring)> hooked_virtual_to_archive_path_eldenring = Hook<decltype(&virtual_to_archive_path_eldenring)>();
+Hook<fnCreateFileW> hooked_CreateFileW = Hook<fnCreateFileW>();
+Hook<decltype(virtual_to_archive_path_ds3)> hooked_virtual_to_archive_path_ds3 = Hook<decltype(virtual_to_archive_path_ds3)>();
+Hook<decltype(virtual_to_archive_path_ds2)> hooked_virtual_to_archive_path_ds2 = Hook<decltype(virtual_to_archive_path_ds2)>();
+Hook<decltype(virtual_to_archive_path_sekiro)> hooked_virtual_to_archive_path_sekiro = Hook<decltype(virtual_to_archive_path_sekiro)>();
+Hook<decltype(virtual_to_archive_path_eldenring)> hooked_virtual_to_archive_path_eldenring = Hook<decltype(virtual_to_archive_path_eldenring)>();
 
 concurrency::concurrent_vector<std::wstring> hooked_file_roots;
 

@@ -20,10 +20,14 @@ using namespace modengine::ext;
 
 namespace modengine {
 
+extern std::shared_ptr<MemoryScanner> memory_scanner_global;
+
 ModEngine::ModEngine(GameInfo game, Settings settings, ModEngineConfig config)
     : m_config(config)
     , m_game(game)
+    , m_scans()
     , m_hooks()
+    , m_patches()
     , m_settings(settings)
     , m_extensions(new ModEngineExtensionConnectorV2(this))
 {
@@ -45,17 +49,13 @@ void ModEngine::attach()
     m_extensions.load_extensions(m_config.external_dlls, m_config.external_dll_enumeration);
     m_extensions.attach_all(m_settings);
 
-    int patch_count = 0;
+    m_scans.process_all(*memory_scanner_global);
 
-    for (const auto& patch : m_patches) {
-        if (patch->apply())
-            ++patch_count;
-    }
-
+    auto patch_count = m_patches.apply_all();
     info("Applied {} patches", patch_count);
 
-    if (!m_hooks.hook_all()) {
-        error("Failed to register all hooks");
+    if (m_hooks.hook_all() < 0) {
+        error("Failed to register hooks");
     }
 
     auto lua = m_script_host.get_state();

@@ -27,14 +27,26 @@ public:
     {
         std::unique_ptr<ModEngineExtension> extension = std::make_unique<T>(m_connector);
         auto&& id = extension->id();
-        m_extensions[id] = std::move(extension);
+        m_extensions[id] = extension.get();
+        m_owned_extension_container[id] = std::move(extension);
     }
+
+    void acquire(ModEngineExtension* extension);
+
 private:
     ModEngineExtensionConnector* m_connector;
-    std::map<std::string, std::unique_ptr<ModEngineExtension>> m_extensions;
+    std::map<std::string, ModEngineExtension*> m_extensions;
     std::map<std::string, HMODULE> m_extension_modules;
+    std::map<std::string, std::unique_ptr<ModEngineExtension>> m_owned_extension_container;
 
-    bool load_extension(HMODULE module);
+
+    enum LoadExtensionResult {
+        LOAD_EXT_OK = 0,
+        LOAD_EXT_NOINTERFACE,
+        LOAD_EXT_FAILED
+    };
+
+    LoadExtensionResult load_extension(HMODULE module);
 };
 
 }

@@ -5,7 +5,7 @@
 
 namespace modengine::ext {
 
-typedef INT (*fnDLThreadHandler)(DLThread*);
+typedef INT (fnDLThreadHandler)(DLThread*);
 
 extern Hook<fnDLThreadHandler> hooked_DLThreadHandler;
 

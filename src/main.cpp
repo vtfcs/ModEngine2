@@ -25,7 +25,7 @@ static HMODULE modengine_instance;
 static fs::path modengine_path;
 static fs::path game_path;
 
-typedef int(WINAPI* fnEntry)(void);
+typedef int(WINAPI fnEntry)(void);
 
 std::shared_ptr<ModEngine> modengine::mod_engine_global;
 auto hooked_entrypoint = Hook<fnEntry>();
@@ -36,7 +36,7 @@ std::shared_ptr<MemoryScanner> modengine::memory_scanner_global;
 
 using SteamAPIInit_t = bool __cdecl();
 
-Hook<SteamAPIInit_t*> hooked_steam_init;
+Hook<SteamAPIInit_t> hooked_steam_init;
 
 
 static constexpr DWORD MAX_PATH_NULL = MAX_PATH + 1;
@@ -198,9 +198,9 @@ static bool attach(HMODULE hModule)
 
     g_hProcess = GetCurrentProcess();
     
-    hooked_entrypoint.original = reinterpret_cast<fnEntry>(DetourGetEntryPoint(nullptr));
+    hooked_entrypoint.original = reinterpret_cast<fnEntry*>(DetourGetEntryPoint(nullptr));
     hooked_entrypoint.replacement = modengine_entrypoint;
-    entry_hook_set.install(reinterpret_cast<Hook<modengine::GenericFunctionPointer>*>(&hooked_entrypoint));
+    entry_hook_set.install(reinterpret_cast<Hook<modengine::GenericFunction>*>(&hooked_entrypoint));
     entry_hook_set.hook_all();
 
     return true;

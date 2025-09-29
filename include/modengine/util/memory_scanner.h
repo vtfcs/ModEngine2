@@ -56,8 +56,8 @@ public:
             active_ = false;
         }
 
-        std::string_view view() const {
-            return std::string_view { reinterpret_cast<char*>(m_base_address), m_region_size };
+        std::span<const uint8_t> view() const {
+            return std::span<const uint8_t> { reinterpret_cast<const uint8_t*>(m_base_address), m_region_size };
         }
 
         auto size() const {
@@ -90,8 +90,7 @@ public:
     {
     }
 
-    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::string_view& pattern) const
-    {
+    std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const std::span<const uint8_t>& pattern) const {
         for (const auto& region_info : m_memory_regions) {
             auto region = MemoryScannerRegion { region_info };
             const auto region_view = region.view();
@@ -106,8 +105,6 @@ public:
     }
 
     std::optional<std::pair<uintptr_t, MemoryScannerRegion>> find(const ScanPattern& pattern) const {
-        if (pattern.wildcards.size() == 0)
-            return find(pattern.pattern);
 
         for (const auto& region_info : m_memory_regions) {
             auto region = MemoryScannerRegion { region_info };
@@ -121,52 +118,6 @@ public:
 
         return std::nullopt;
     }
-
-    #if 0
-    bool replace_at(uintptr_t location, std::function<void(uintptr_t)> replace_callback)
-    {
-        DWORD original_protection;
-
-        if (!VirtualProtect((void*)location, 0x1000 /* PAGE_SIZE */, PAGE_EXECUTE_READWRITE, &original_protection)) {
-            throw std::runtime_error("Unable to change process memory protection flags");
-        }
-
-        replace_callback(location);
-        VirtualProtect((void*)location, 0x1000, original_protection, &original_protection);
-
-        return true;
-    }
-
-    bool replace(const std::string_view& pattern, std::function<void(uintptr_t)> replace_callback) {
-        auto loc = find(pattern);
-        if (!loc) {
-            return false;
-        }
-
-        replace_callback(loc->first);
-        return true;
-    }
-
-    bool replace(const ScanPattern& pattern, std::function<void(uintptr_t)> replace_callback) {
-        auto loc = find(pattern);
-        if (!loc) {
-            return false;
-        }
-
-        replace_callback(loc->first);
-        return true;
-    }
-
-    bool replace(const ScanPattern& pattern, int64_t offset, std::function<void(uintptr_t)> replace_callback) {
-        auto loc = find(pattern);
-        if (!loc) {
-            return false;
-        }
-
-        replace_callback(loc->first + offset);
-        return true;
-    }
-    #endif
 
 private:
     std::vector<MEMORY_BASIC_INFORMATION> m_memory_regions;

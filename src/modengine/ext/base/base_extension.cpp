@@ -36,63 +36,65 @@ void increase_fmod_allocation_limits(uintptr_t addr) {
     allocator_table[10] *= 3;
 }
 
-static void follow_and_replace_panic_mode(uintptr_t address) {
-    // panic mode is in .data section and has R/W permissions
-    // even if this patch "applies" to the code referencing the address,
-    // changing panic mode does not require page protection modification
+void ModEngineBaseExtension::panic_mode_patch() {
+    // expected: base + 0x1777e10
+    const auto read_panic_mode_aob = "48 89 5c 24 08 57 48 83 ec 70 8b 05 ?? ?? ?? ?? 49 8b d9 49 8b f8 83 f8 02 74 3b 44 8b ca 4c 8b c1 48 8d 15 ?? ?? ?? ?? b9 01 00 00 00 e8 ?? ?? ?? ?? 4c 8b c3 48 8b d7 b1 01 e8"_aob;
 
-    static constexpr auto MOV_LENGTH = 6;
+    auto callback = +[](uintptr_t addr, void* payload) {
+        if (addr) {
+            static constexpr auto MOV_LENGTH = 6;
 
-    debug("Following panic mode address");
-    // address ---> mov eax, [rip + panic_offset]
-    // 2 bytes mov, 4 bytes offset
-    int32_t offset = 0;
-    std::memcpy(&offset, (void*)(address + 2), sizeof(offset));
-    // expected: base + 0x4658A18
-    const auto panic_mode_address = address + MOV_LENGTH + (int64_t)offset;
-    debug("Found address: 0x{:08x}", panic_mode_address);
-    *(uint32_t*)panic_mode_address = 0x02;
+            debug("Following panic mode address");
+            // address ---> mov eax, [rip + panic_offset]
+            // 2 bytes mov, 4 bytes offset
+            int32_t offset = 0;
+            std::memcpy(&offset, (void*)(addr + 0xC), sizeof(offset));
+            // expected: base + 0x4658A18
+            const auto panic_mode_address = addr + MOV_LENGTH + (int64_t)offset;
+            debug("Found address: 0x{:08x}", panic_mode_address);
+
+            reinterpret_cast<ModEngineBaseExtension*>(payload)->register_patch(ALL, panic_mode_address, replace_with_const<uint32_t, 0x02>(), 0x4, PATCH_MEM_DATA);
+        }
+    };
+
+    register_scan(DS3, read_panic_mode_aob, ScanFunction { callback, (void*)this });
 }
 
 
 void ModEngineBaseExtension::on_attach() {
 
     // expected: base + 0x465D170
-    const auto allocator_table_ds3_aob = util::hex_aob(
+    const auto allocator_table_ds3_aob =
         "00 00 00 60 00 00 00 00"
         "00 00 00 60 00 00 00 00"
         "00 00 00 04 00 00 00 00"
         "00 00 10 00 00 00 00 00"
         "00 00 10 00 00 00 00 00"
         "00 00 00 02 00 00 00 00"
-        "00 00 00 01 00 00 00 00"
-    );
+        "00 00 00 01 00 00 00 00"_aob;
 
     // expected: base + 0x3b1bb90
-    const auto allocator_table_sekiro_aob = util::hex_aob(
+    const auto allocator_table_sekiro_aob =
         "00 00 10 60 00 00 00 00"
         "00 00 00 60 00 00 00 00"
         "00 00 00 04 00 00 00 00"
         "00 00 10 00 00 00 00 00"
         "00 00 10 00 00 00 00 00"
         "00 00 60 00 00 00 00 00"
-        "00 00 00 01 00 00 00 00"
-    );
+        "00 00 00 01 00 00 00 00"_aob;
 
     // expected: base + 0x1ff2a23
-    const auto exception_filter_aob = util::hex_aob("cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc");
-    // expected: base + 0x1777e10
-    const auto read_panic_mode_aob = util::hex_aob("48 89 5c 24 08 57 48 83 ec 70 8b 05 ?? ?? ?? ?? 49 8b d9 49 8b f8 83 f8 02 74 3b 44 8b ca 4c 8b c1 48 8d 15 ?? ?? ?? ?? b9 01 00 00 00 e8 ?? ?? ?? ?? 4c 8b c3 48 8b d7 b1 01 e8");
+    const auto exception_filter_aob = "cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc"_aob;
 
     // increase default heap sizes
-    register_patch(DS3, allocator_table_ds3_aob, increase_fmod_allocation_limits, PATCH_MEM_DATA);
-    register_patch(SEKIRO, allocator_table_sekiro_aob, increase_fmod_allocation_limits, PATCH_MEM_DATA);
+    register_patch(DS3, allocator_table_ds3_aob, 0, LightPatchFunction<increase_fmod_allocation_limits>{}, 88, PATCH_MEM_DATA);
+    register_patch(SEKIRO, allocator_table_sekiro_aob, 0, LightPatchFunction<increase_fmod_allocation_limits>{}, 88, PATCH_MEM_DATA);
 
     // nop call to SetUnhandledExceptionFilter
-    register_patch(DS3, exception_filter_aob, 0x0C, replace_with<uint8_t>({ 0x90, 0x90, 0x90, 0x90, 0x90 }), PATCH_MEM_CODE);
+    register_patch(DS3, exception_filter_aob, 0x0C, replace_with_const<uint8_t, 0x90, 0x90, 0x90, 0x90, 0x90>(), 5, PATCH_MEM_CODE);
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
-    register_patch(DS3, read_panic_mode_aob, 0x0A, follow_and_replace_panic_mode, PATCH_MEM_DATA);
+    panic_mode_patch();
 
 // TODO: Make this a define based feature flag?
 #if 0

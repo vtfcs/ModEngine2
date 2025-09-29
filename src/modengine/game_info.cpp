@@ -41,7 +41,7 @@ static std::optional<GameType> game_type_for_exe(const std::wstring& exe_name) {
 
 static std::string version_for_file(const std::wstring& exe_path) {
 
-    constexpr auto&& unk = "UNKNOWN";
+    constexpr auto&& unk = "<UNKNOWN>";
 
     // stupid api
 

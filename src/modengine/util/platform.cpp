@@ -2,7 +2,11 @@
 
 #include <windows.h>
 
+
+extern HANDLE g_hProcess;
+
 namespace modengine::util {
+
 std::filesystem::path system_directory() {
     TCHAR system_folder[MAX_PATH + 1];
     if (!GetSystemDirectory(system_folder, MAX_PATH + 1)) {
@@ -13,6 +17,22 @@ std::filesystem::path system_directory() {
 }
 
 uintptr_t rva2addr(ptrdiff_t offset) {
-    return (uintptr_t)GetModuleHandle(nullptr)+offset;
+    return (uintptr_t)GetModuleHandle(nullptr) + offset;
 }
+
+void patch_memory(void* mem_location, void (*patch_function)(void*, void*), void* function_payload, int32_t patch_size, bool flush_icache_atfer) {
+    if (patch_size <= 0)
+        return;
+    DWORD oldProtect;
+    if (!VirtualProtect(mem_location, patch_size, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+        throw std::runtime_error("Unable to change process memory protection flags");
+    }
+    (*patch_function)(mem_location, function_payload);
+    VirtualProtect(mem_location, patch_size, oldProtect, &oldProtect);
+
+    if (flush_icache_atfer) {
+        FlushInstructionCache(g_hProcess, (const void*)mem_location, patch_size);
+    }
+}
+
 }

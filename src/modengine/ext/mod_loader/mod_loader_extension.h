@@ -38,11 +38,6 @@ struct ModLoaderConfig {
         load_loose_params = config.read_config_option<bool>({ "loose_params" }).value_or(false);
         return true;
     }
-
-    static ModLoaderConfig create_default() {
-        auto config = ModLoaderConfig();
-        return config;
-    }
 };
 
 class ModLoaderExtension : public ModEngineExtension {
@@ -56,8 +51,7 @@ private:
     void on_attach() override;
     void on_detach() override;
 
-    const char* id() const override
-    {
+    const char* id() const override {
         return "mod_loader";
     }
 

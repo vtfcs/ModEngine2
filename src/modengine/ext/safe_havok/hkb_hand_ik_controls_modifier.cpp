@@ -76,7 +76,7 @@ struct hkbHandIkControlsModifier {
         bool m_enable;
     };
 
-    int64_t base_data_[11];
+    int64_t base_class_data_[11]; // stuff from base class hkbModifier
     hkArray<Hand> m_hands;
 };
 

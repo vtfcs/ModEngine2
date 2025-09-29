@@ -35,9 +35,10 @@ add_library(modengine2 SHARED
         modengine/extension_set.cpp
         modengine/mod_engine.cpp
         modengine/game_info.cpp
+        modengine/scan_set.cpp
         modengine/hook_set.cpp
+        modengine/patch_set.cpp
         modengine/overlay.cpp
-        modengine/patch.cpp
         modengine/script_host.cpp
         modengine/settings.cpp
         modengine/lifecycle/render.cpp

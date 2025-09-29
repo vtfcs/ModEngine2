@@ -9,9 +9,9 @@ using namespace spdlog;
 
 namespace modengine {
 
-extern "C" bool modengine_ext_init(ModEngineExtensionConnector* connector, ModEngineExtension** extension);
-using ModEngineExtensionInitializer = decltype(&modengine_ext_init);
-static const char* const modengine_ext_init_name = "modengine_ext_init";
+using ModEngineExtensionInitializer = bool (__cdecl *)(ModEngineExtensionConnector*, ModEngineExtension**);
+static constexpr auto&& ext_module_export_name = "InitializeModEngineExtension";
+static constexpr auto&& ext_module_export_name_fallback = "modengine_ext_init";
 
 struct ExtensionInfo {
     bool enabled;
@@ -31,12 +31,8 @@ void ExtensionSet::load_extensions(const std::vector<fs::path>& dlls, bool enume
 
         if (EnumProcessModules(GetCurrentProcess(), in_proc_modules, sizeof(in_proc_modules), &in_proc_modules_count)) {
             for (auto i = 0; i < (in_proc_modules_count / sizeof(HMODULE)); i++) {
-                if (GetProcAddress(in_proc_modules[i], modengine_ext_init_name) == nullptr) {
-                    continue;
-                }
-
-                if (!load_extension(in_proc_modules[i])) {
-                    // error
+                if (auto handle = in_proc_modules[i]; load_extension(handle) == 0) {
+                    error(L"Failed to initialize ModEngine extension from pre-loaded DLL at base address {:p}", fmt::ptr((void*)handle));
                 }
             }
         }
@@ -56,38 +52,47 @@ void ExtensionSet::load_extensions(const std::vector<fs::path>& dlls, bool enume
 
         info(L"Loaded external DLL {}", dll.wstring());
 
-        if (!load_extension(lhandle)) {
-            warn(L"External dll {} at base address {:p} is not a modengine extension", dll.wstring(), fmt::ptr((void*)lhandle));
+        if (auto res = load_extension(lhandle); res == LOAD_EXT_NOINTERFACE) {
+            warn(L"External DLL {} at base address {:p} is not a ModEngine extension", dll.wstring(), fmt::ptr((void*)lhandle));
+        }
+        else if (res == LOAD_EXT_FAILED) {
+            error(L"Failed to initialize ModEngine extension from external DLL {} at base address {:p}", dll.wstring(), fmt::ptr((void*)lhandle));
+            FreeLibrary(lhandle);
         }
     }
 }
 
-bool ExtensionSet::load_extension(HMODULE hModule)
+ExtensionSet::LoadExtensionResult ExtensionSet::load_extension(HMODULE hModule)
 {
-    auto init_symbol = reinterpret_cast<ModEngineExtensionInitializer>(GetProcAddress(hModule, modengine_ext_init_name));
-    if (init_symbol == nullptr) {
-        return false;
+    auto module_export = GetProcAddress(hModule, ext_module_export_name);
+    if (module_export == nullptr) {
+        module_export = GetProcAddress(hModule, ext_module_export_name_fallback);
+        if (module_export == nullptr) {
+            return LOAD_EXT_NOINTERFACE;
+        }
     }
 
+    auto init_func = reinterpret_cast<ModEngineExtensionInitializer>(module_export);
+
     ModEngineExtension* extension = nullptr;
-    if (!init_symbol(m_connector, &extension)) {
-        return false;
+    if (!init_func(m_connector, &extension)) {
+        return LOAD_EXT_FAILED;
     }
 
     auto extension_id = extension->id();
     m_extension_modules[extension_id] = hModule;
-    m_extensions[extension_id] = std::unique_ptr<ModEngineExtension>(extension);
-    return true;
+    m_extensions[extension_id] = extension;
+    return LOAD_EXT_OK;
 }
 
 void ExtensionSet::attach_all(Settings& settings)
 {
-    for (const auto &[id, _v] : m_extensions) {
+    for (const auto &[id, ext] : m_extensions) {
         const auto ext_settings = settings.get_config_reader().read_config_object<ExtensionInfo>({"extension", id});
 
         if (ext_settings.enabled || id == "base") {
             info("Enabling extension {}", id);
-            attach(id);
+            ext->on_attach();
             info("Enabled extension {}", id);
         }
     }
@@ -102,12 +107,22 @@ void ExtensionSet::attach(const std::string& id)
     m_extensions[id]->on_attach();
 }
 
-void ExtensionSet::detach_all()
-{
-    for (const auto &[id, _v] : m_extensions) {
-        detach(id);
+void ExtensionSet::detach_all() {
+    for (const auto &[id, ext] : m_extensions) {
+        ext->on_detach();
     }
+    m_extensions.clear();
+
+    m_owned_extension_container.clear();
+
+    for (const auto& [id, handle] : m_extension_modules) {
+        if (!FreeLibrary(handle)) {
+            warn("Failed to unload DLL handle {:p}", fmt::ptr((void*)handle));
+        }
+    }
+    m_extension_modules.clear();
 }
+
 
 void ExtensionSet::detach(const std::string& id)
 {
@@ -118,18 +133,23 @@ void ExtensionSet::detach(const std::string& id)
     m_extensions[id]->on_detach();
     m_extensions.erase(id);
 
+    m_owned_extension_container.erase(id);
+
     if (m_extension_modules.contains(id)) {
-        if (!FreeLibrary(m_extension_modules[id])) {
-            // warning: dangling references to library
+        if (auto handle = m_extension_modules[id]; !FreeLibrary(handle)) {
+            warn("Failed to unload DLL handle {:p}", fmt::ptr((void*)handle));
         }
 
         m_extension_modules.erase(id);
     }
 }
 
-void ExtensionSet::reload(const std::string& id)
-{
+void ExtensionSet::reload(const std::string& id) {
 
+}
+
+void ExtensionSet::acquire(ModEngineExtension* extension) {
+    m_owned_extension_container.insert(std::make_pair(std::string(extension->id()), std::unique_ptr<ModEngineExtension>(extension)));
 }
 
 }

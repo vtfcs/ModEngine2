@@ -1,0 +1,93 @@
+#pragma once
+
+#include <array>
+#include <functional>
+#include <iterator>
+
+
+namespace modengine {
+
+struct PatchFunction {
+    // First argument is 0 if patch shall be discarded
+    void (*callback)(uintptr_t, void*);
+    void* payload;
+
+    void operator() (uintptr_t addr) const {
+        (*callback)(addr, payload);
+    }
+
+    void discard() const {
+        (*callback)(0, payload);
+    };
+};
+
+template <typename T, T ... values>
+inline auto replace_with_const() {
+    auto callback = +[](uintptr_t addr, void* p) {
+        if (addr) {
+            auto arr = std::array { values... };
+            auto output_ptr = (T*)addr;
+            std::copy(arr.begin(), arr.end(), output_ptr);
+        }
+    };
+
+    return PatchFunction { callback, nullptr };
+}
+
+template <std::contiguous_iterator It>
+inline auto replace_with(It first, It last) {
+    using T = std::iter_value_t<It>;
+
+    auto size = std::distance(first, last);
+    auto input_ptr = new T[size];
+    std::copy(first, last, input_ptr);
+    
+    auto payload = new std::pair(input_ptr, size);
+    using DynArrayPtr = decltype(payload);
+
+    auto callback = +[](uintptr_t addr, void* p) {
+        auto dyn_array_ptr = reinterpret_cast<DynArrayPtr>(p);
+
+        if (addr) {
+            auto output_ptr = (T*)addr;
+            std::copy(dyn_array_ptr->first, dyn_array_ptr->first + dyn_array_ptr->second, output_ptr);
+        }
+
+        delete[] dyn_array_ptr->first;
+        delete dyn_array_ptr;
+    };
+
+    return PatchFunction { callback, (void*)payload };
+}
+
+template <typename T>
+inline auto replace_with(std::initializer_list<T> input) {
+    return replace_with(input.begin(), input.end());
+}
+
+
+enum PatchMemoryType : int32_t {
+    PATCH_MEM_DATA,
+    PATCH_MEM_CODE
+};
+
+struct Patch {
+    uintptr_t m_location;
+    int32_t m_size;
+    PatchMemoryType m_type;
+};
+
+template <void (&function)(uintptr_t)>
+struct LightPatchFunction {
+    operator PatchFunction() const noexcept {
+        auto f = +[](uintptr_t addr, void* payload) {
+            if (addr) {
+                function(addr);
+            }
+        };
+
+        return PatchFunction { f, nullptr };
+    }
+};
+
+}

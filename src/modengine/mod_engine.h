@@ -2,7 +2,9 @@
 
 #include "modengine/extension.h"
 #include "modengine/extension_set.h"
+#include "modengine/scan_set.h"
 #include "modengine/hook_set.h"
+#include "modengine/patch_set.h"
 #include "modengine/game_info.h"
 #include "modengine/patch.h"
 #include "modengine/settings.h"
@@ -63,12 +65,13 @@ private:
     ModEngineConfig m_config;
     GameInfo m_game;
     ExtensionSet m_extensions;
+    ScanSet m_scans;
     HookSet m_hooks;
+    PatchSet m_patches;
     Overlay m_overlay;
     Settings m_settings;
     ScriptHost m_script_host;
 
-    std::vector<std::unique_ptr<Patch>> m_patches;
     std::thread m_worker;
 };
 

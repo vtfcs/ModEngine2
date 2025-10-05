@@ -35,4 +35,13 @@ void patch_memory(void* mem_location, void (*patch_function)(void*, void*), void
     }
 }
 
+uintptr_t get_instruction_relative_address(uintptr_t instruction_address, unsigned int opcode_length) {
+    // assume layout of opcode followed by 4 byte signed int offset
+    const auto instruction_length = opcode_length + 4;
+    int32_t offset = 0;
+    // use memcpy as portable version of unaligned int read
+    std::memcpy(&offset, reinterpret_cast<void*>(instruction_address + opcode_length), sizeof(offset));
+    return instruction_address + instruction_length + (int64_t)offset;
+}
+
 }

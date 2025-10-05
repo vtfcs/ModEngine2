@@ -39,6 +39,8 @@ private:
     {
         return "hoodie_patcher";
     }
+
+    void debug_anim_speed_patches(bool player, bool enemy);
 };
 
 }

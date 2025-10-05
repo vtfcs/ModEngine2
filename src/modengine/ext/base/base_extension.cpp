@@ -42,15 +42,13 @@ void ModEngineBaseExtension::panic_mode_patch() {
 
     auto callback = +[](uintptr_t addr, void* payload) {
         if (addr) {
-            static constexpr auto MOV_LENGTH = 6;
+            static constexpr auto MOV_OPCODE_LENGTH = 2;
 
             debug("Following panic mode address");
             // address ---> mov eax, [rip + panic_offset]
             // 2 bytes mov, 4 bytes offset
-            int32_t offset = 0;
-            std::memcpy(&offset, (void*)(addr + 0xC), sizeof(offset));
             // expected: base + 0x4658A18
-            const auto panic_mode_address = addr + MOV_LENGTH + (int64_t)offset;
+            const auto panic_mode_address = util::get_instruction_relative_address(addr + 0xA, MOV_OPCODE_LENGTH);
             debug("Found address: 0x{:08x}", panic_mode_address);
 
             reinterpret_cast<ModEngineBaseExtension*>(payload)->register_patch(ALL, panic_mode_address, replace_with_const<uint32_t, 0x02>(), 0x4, PATCH_MEM_DATA);
@@ -86,6 +84,9 @@ void ModEngineBaseExtension::on_attach() {
     // expected: base + 0x1ff2a23
     const auto exception_filter_aob = "cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc"_aob;
 
+    // expected: base + 0x9b732e
+    const auto bonfire_sacrifice_aob = "66 c7 41 10 00 00 48 8b 88 c8 11 00 00 48 85 c9 74 0e ba 08 01 00 00"_aob;
+
     // increase default heap sizes
     register_patch(DS3, allocator_table_ds3_aob, 0, LightPatchFunction<increase_fmod_allocation_limits>{}, 88, PATCH_MEM_DATA);
     register_patch(SEKIRO, allocator_table_sekiro_aob, 0, LightPatchFunction<increase_fmod_allocation_limits>{}, 88, PATCH_MEM_DATA);
@@ -95,6 +96,8 @@ void ModEngineBaseExtension::on_attach() {
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
     panic_mode_patch();
+
+    //register_patch(DS3, bonfire_sacrifice_aob, 0, replace_with_const<uint8_t, 0xC6, 0x41, 0x10, 0x01, 0x90, 0x90>(), 6, PATCH_MEM_CODE);
 
 // TODO: Make this a define based feature flag?
 #if 0

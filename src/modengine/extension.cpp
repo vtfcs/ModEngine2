@@ -2,6 +2,7 @@
 #include <modengine/extension.h>
 
 #include "modengine/mod_engine.h"
+#include "modengine/util/platform.h"
 
 namespace modengine {
 
@@ -108,23 +109,18 @@ void ModEngineExtensionConnectorV2::acquire_extension(ModEngineExtension* extens
 
 static uintptr_t func_scan_follow(uintptr_t addr, int64_t offst, HookScanMode mode) {
     
-    static constexpr int NEAR_CALL_LENGTH = 5;
-    static constexpr int NEAR_JUMP_LENGTH = NEAR_CALL_LENGTH;
+    static constexpr int NEAR_CALL_OPCODE_LENGTH = 1;
+    static constexpr int NEAR_JUMP_OPCODE_LENGTH = NEAR_CALL_OPCODE_LENGTH;
     static constexpr int NEAR_JUMP_OPCODE_START = 0xe9;
 
     addr += offst;
     if (mode == SCAN_CALL_INST) {
         // Assume near call x64 instruction for now
-        int32_t offset = 0;
-        std::memcpy(&offset, (void*)(addr + 1), sizeof(offset));
-        uintptr_t address = addr + NEAR_CALL_LENGTH + (int64_t)offset;
-        spdlog::debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
+        uintptr_t address = util::get_instruction_relative_address(addr, NEAR_CALL_OPCODE_LENGTH);
 
         // If the called function starts with a JMP, it's a thunk function that needs to be followed
         if (*(uint8_t*)address == NEAR_JUMP_OPCODE_START) {
-            std::memcpy(&offset, (void*)(address + 1), sizeof(offset));
-            address += NEAR_JUMP_LENGTH + (int64_t)offset;
-            spdlog::debug("Jump offset is 0x{0:04x}. Final offset is 0x{1:08x}", offset, address);
+            address = util::get_instruction_relative_address(address, NEAR_JUMP_OPCODE_LENGTH);
         }
         return address;
     }

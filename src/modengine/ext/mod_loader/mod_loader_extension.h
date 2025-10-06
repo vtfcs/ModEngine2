@@ -32,8 +32,7 @@ struct ModLoaderConfig {
     std::vector<ModInfo> mods;
     bool load_loose_params;
 
-    bool from_toml(ConfigReader& config)
-    {
+    bool from_toml(ConfigReader& config) {
         mods = config.read_config_objects<ModInfo>({ "mods" });
         load_loose_params = config.read_config_option<bool>({ "loose_params" }).value_or(false);
         return true;

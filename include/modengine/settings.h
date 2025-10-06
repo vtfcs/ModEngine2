@@ -15,7 +15,7 @@ namespace fs = std::filesystem;
 
 class ConfigReader;
 template <typename T>
-concept ConfigObject = requires(T obj, ConfigReader t)
+concept ConfigObject = std::default_initializable<T> && requires(T obj, ConfigReader t)
 {
     { obj.from_toml(t) } -> std::same_as<bool>;
 };
@@ -44,13 +44,13 @@ private:
     }
 
     template <typename T>
-    std::optional<T> node_to_val(toml::node* node) const {
-        return node->value<T>();
+    std::optional<T> node_to_val(toml::node& node) const {
+        return node.value<T>();
     }
 
     template <>
-    std::optional<fs::path> node_to_val(toml::node* node) const {
-        auto fs_path = fs::path(node->value<std::wstring>().value());
+    std::optional<fs::path> node_to_val(toml::node& node) const {
+        auto fs_path = fs::path(node.value<std::wstring>().value_or(fs::path()));
 
         // if we don't have an absolute path, relativize it to the path we loaded configuration from
         if (!fs_path.is_absolute()) {
@@ -62,6 +62,46 @@ private:
         }
 
         return fs_path;
+    }
+
+    template <typename T>
+    inline std::optional<T> config_option_from_node(toml::node& node) {
+        return node_to_val<T>(node);
+    }
+
+    template <ConfigObject T>
+    std::optional<T> config_object_from_node(toml::node& node) {
+        auto obj = T();
+        auto reader = ConfigReader(node.as_table(), m_dir_path);
+
+        if (obj.from_toml(reader)) {
+            return obj;
+        }
+        return std::nullopt;
+    }
+
+
+    template <size_t I, typename Val, typename ... RestVals>
+    void read_array_values_rec(toml::array* arr, Val&& out_val, RestVals&& ... rest_vals) {
+        using T = std::remove_cvref_t<Val>;
+        out_val = config_option_from_node<T>(arr->at(I)).value_or(T());
+        if constexpr (sizeof...(rest_vals) > 0) {
+            read_array_values_rec<I + 1>(arr, std::forward<RestVals>(rest_vals)...);
+        }
+    }
+
+    template <typename T> // requires tuple-like<T>
+    std::optional<T> config_option_combination_from_node(toml::node& node) {
+        auto arr_node = node.as_array();
+        if (arr_node->size() == std::tuple_size<T>::value) {
+            auto comb = T();
+            std::apply([this, arr = arr_node]<typename... Ts>(Ts&&... values) {
+                read_array_values_rec<0>(arr, std::forward<Ts>(values)...);
+            }, comb);
+            return comb;
+        }
+
+        return std::nullopt;
     }
 
 public:
@@ -77,27 +117,23 @@ public:
     { }
 
     template <typename T>
-    std::optional<T> read_config_option(std::initializer_list<std::string_view> key_sequence)
-    {
+    std::optional<T> read_config_option(std::initializer_list<std::string_view> key_sequence) {
         auto node = node_at_path(*m_root, std::span(key_sequence.begin(), key_sequence.end()));
         if (node) {
-            return node_to_val<T>(node);
+            return config_option_from_node<T>(*node);
         }
-
         return std::nullopt;
     }
 
     template <typename T>
-    std::vector<T> read_config_options(std::initializer_list<std::string_view> key_sequence)
-    {
+    std::vector<T> read_config_options(std::initializer_list<std::string_view> key_sequence) {
         std::vector<T> options;
 
         auto node = node_at_path(*m_root, std::span(key_sequence.begin(), key_sequence.end()));
         if (node && node->is_array()) { 
-            for (auto& el : *node->as_array()) {
-                auto el_value = node_to_val<T>(&el);
-                if (el_value) {
-                    options.push_back(*el_value);
+            for (auto& opt_node : *node->as_array()) {
+                if (auto opt = config_option_from_node<T>(opt_node); opt) {
+                    options.push_back(std::move(*opt));
                 }
             }
         }
@@ -106,35 +142,55 @@ public:
     }
 
     template <ConfigObject T>
-    std::vector<T> read_config_objects(std::initializer_list<std::string_view> key_sequence)
-    {
-        std::vector<T> results;
+    std::optional<T> read_config_object(std::initializer_list<std::string_view> key_sequence) {
+        auto node = node_at_path(*m_root, std::span(key_sequence.begin(), key_sequence.end()));
+        if (node && node->is_table()) {
+            return config_object_from_node<T>(*node);
+        }
+        return std::nullopt;
+    }
+
+    template <ConfigObject T>
+    std::vector<T> read_config_objects(std::initializer_list<std::string_view> key_sequence) {
+        std::vector<T> objects;
 
         auto node = node_at_path(*m_root, std::span(key_sequence.begin(), key_sequence.end()));
         if (node && node->is_array_of_tables()) {
-            auto array = node->as_array();
-            for (auto& obj_node : *array) {
-                auto obj = T();
-                auto reader = ConfigReader(obj_node.as_table(), m_dir_path);
-
-                if (obj.from_toml(reader)) {
-                    results.push_back(obj);
+            for (auto& obj_node : *node->as_array()) {
+                if (auto obj = config_object_from_node<T>(obj_node); obj) {
+                    objects.push_back(std::move(*obj));
                 }
             }
         }
 
-        return results;
+        return objects;
     }
 
-    template <ConfigObject T>
-    T read_config_object(std::initializer_list<std::string_view> key_sequence) {
-        auto obj = T();
+    template <typename T> // requires tuple-like<T>
+    std::optional<T> read_config_option_combination(std::initializer_list<std::string_view> key_sequence) {
         auto node = node_at_path(*m_root, std::span(key_sequence.begin(), key_sequence.end()));
-        if (node && node->is_table()) {
-            auto reader = ConfigReader(node->as_table(), m_dir_path);
-            obj.from_toml(reader);
+        if (node && node->is_array()) {
+            return config_option_combination_from_node<T>(*node);
         }
-        return obj;
+        return std::nullopt;
+    }
+
+    template <typename T> // requires tuple-like<T>
+    std::vector<T> read_config_option_combinations(std::initializer_list<std::string_view> key_sequence) {
+        std::vector<T> combs;
+
+        auto node = node_at_path(*m_root, std::span(key_sequence.begin(), key_sequence.end()));
+        if (node && node->is_array()) {
+            for (auto& comb_node : *node->as_array()) {
+                if (comb_node.is_array()) {
+                    if (auto comb = config_option_combination_from_node<T>(comb_node); comb) {
+                        combs.push_back(std::move(*comb));
+                    }
+                }
+            }
+        }
+
+        return combs;
     }
 
 private:

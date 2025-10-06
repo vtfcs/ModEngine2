@@ -60,7 +60,7 @@ void ModLoaderExtension::on_attach()
 
     const auto config = get_config<ModLoaderConfig>();
 
-    if (config.load_loose_params) {
+    if (config && config->load_loose_params) {
         register_patch(DS3, loose_params_aob_1, 0, replace_with_const<uint8_t, 0xEB>(), 0x1, PATCH_MEM_CODE);
         register_patch(DS3, loose_params_aob_2, 0, replace_with_const<uint8_t, 0x0F, 0x84>(), 2, PATCH_MEM_CODE);
         register_patch(DS3, loose_params_aob_3, 0, replace_with_const<uint8_t, 0x90, 0x90, 0x90, 0x90, 0x90>(), 5, PATCH_MEM_CODE);
@@ -76,20 +76,21 @@ void ModLoaderExtension::on_attach()
     register_hook(ELDEN_RING, &hooked_ak_file_location_resolver_open, ak_file_location_resolver_open_aob, 0x1E, ak_file_location_resolver_open, SCAN_CALL_INST);
     register_hook(ARMORED_CORE_6, &hooked_ak_file_location_resolver_open, ak_file_location_resolver_open_aob, 0x1E, ak_file_location_resolver_open, SCAN_CALL_INST);
 
-    for (const auto& mod : config.mods) {
-        if (!mod.enabled) {
-            continue;
-        }
+    if (config) {
+        for (const auto& mod : config->mods) {
+            if (!mod.enabled) {
+                continue;
+            }
 
-        info(L"Installing mod location {}", mod.location);
+            info(L"Installing mod location {}", mod.location);
 
-        auto mod_path = resolve_mod_path(mod);
-        if (mod_path) {
-            info(L"Resolved mod path to {}", mod_path->wstring());
-            hooked_file_roots.push_back(mod_path->wstring());
-        }
-        else {
-            warn(L"Unable to resolve mod path");
+            auto mod_path = resolve_mod_path(mod);
+            if (mod_path) {
+                info(L"Resolved mod path to {}", mod_path->wstring());
+                hooked_file_roots.push_back(mod_path->wstring());
+            } else {
+                warn(L"Unable to resolve mod path");
+            }
         }
     }
 }

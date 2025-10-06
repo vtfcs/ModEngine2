@@ -168,7 +168,7 @@ protected:
     }
 
     template <ConfigObject T>
-    T get_config() {
+    std::optional<T> get_config() {
         std::array<const char*, 2> keys = { "extension", id() };
 
         return m_ext_connector->create_config_reader(keys.data(), keys.size()).read_config_object<T>({});

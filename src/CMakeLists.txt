@@ -60,6 +60,7 @@ add_library(modengine2 SHARED
         modengine/ext/hoodie/hoodie_patcher_extension.cpp
         modengine/ext/safe_havok/safe_havok_extension.cpp
         modengine/ext/safe_havok/hkb_hand_ik_controls_modifier.cpp
+        modengine/ext/memory_tweaks/memory_tweaks_extension.cpp
         modengine/util/hex_string.cpp
         modengine/util/platform.cpp
         ${IMGUI_SRC}

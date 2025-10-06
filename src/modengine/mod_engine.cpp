@@ -88,8 +88,7 @@ void ModEngine::detach()
     }
 }
 
-bool ModEngineConfig::from_toml(ConfigReader& reader)
-{
+bool ModEngineConfig::from_toml(ConfigReader& reader) {
     crash_reporting = reader.read_config_option<bool>({"crash_reporting"}).value_or(true);
     debug = reader.read_config_option<bool>({"debug"}).value_or(false);
     defer_steam_init = reader.read_config_option<bool>({"defer_steam_init"}).value_or(false);
@@ -99,6 +98,7 @@ bool ModEngineConfig::from_toml(ConfigReader& reader)
 
     script_reloading = reader.read_config_option<bool>({"script_reloading"}).value_or(false);
     script_roots = reader.read_config_options<fs::path>({"script_roots"});
+
     return true;
 }
 }

@@ -53,18 +53,19 @@ void HoodiePatcherExtension::on_attach()
     // expected: base + 0xF17A21
     const auto read_max_hkobjects_aob = "b9 00 20 00 00 b8 00 08 00 00 84 d2 44 89 47 50 0f 45 c1 89 47 4c 8b 0d ?? ?? ?? ?? ff 15"_aob;
 
-    const auto config = get_config<HoodiePatcherConfig>();
+    if (const auto config = get_config<HoodiePatcherConfig>(); config) {
 
-    int mhko = config.maximum_hk_objects;
+        int mhko = config->maximum_hk_objects;
 
-    if (mhko != HoodiePatcherConfig::DEFAULT_MAX_HK_OBJECTS) {
+        if (mhko != HoodiePatcherConfig::DEFAULT_MAX_HK_OBJECTS) {
 
-        auto buf = std::bit_cast<std::array<uint8_t, sizeof(mhko)>>(mhko);
+            auto buf = std::bit_cast<std::array<uint8_t, sizeof(mhko)>>(mhko);
 
-        register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(buf.begin(), buf.end()), 0x04, PATCH_MEM_CODE);
+            register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(buf.begin(), buf.end()), 0x04, PATCH_MEM_CODE);
+        }
+
+        debug_anim_speed_patches(config->enable_debug_anim_speed_player, config->enable_debug_anim_speed_enemy);
     }
-
-    debug_anim_speed_patches(config.enable_debug_anim_speed_player, config.enable_debug_anim_speed_enemy);
 }
 
 void HoodiePatcherExtension::on_detach() {

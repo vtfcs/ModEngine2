@@ -156,7 +156,7 @@ int WINAPI modengine_entrypoint(void) {
     spdlog::set_default_logger(logger);
 
     auto settings_status = settings_loader.load(settings);
-    auto config = settings.get_config_reader().read_config_object<ModEngineConfig>({ "modengine" });
+    auto config = settings.get_config_reader().read_config_object<ModEngineConfig>({ "modengine" }).value();
 
     if (config.debug && !is_debugger_enabled) {
         // Create debug console

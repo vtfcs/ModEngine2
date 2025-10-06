@@ -16,8 +16,7 @@ static constexpr auto&& ext_module_export_name_fallback = "modengine_ext_init";
 struct ExtensionInfo {
     bool enabled;
 
-    bool from_toml(ConfigReader& v)
-    {
+    bool from_toml(ConfigReader& v) {
         enabled = v.read_config_option<bool>({ "enabled" }).value_or(false);
         return true;
     }
@@ -88,7 +87,7 @@ ExtensionSet::LoadExtensionResult ExtensionSet::load_extension(HMODULE hModule)
 void ExtensionSet::attach_all(Settings& settings)
 {
     for (const auto &[id, ext] : m_extensions) {
-        const auto ext_settings = settings.get_config_reader().read_config_object<ExtensionInfo>({"extension", id});
+        const auto ext_settings = settings.get_config_reader().read_config_object<ExtensionInfo>({"extension", id}).value_or(ExtensionInfo(false));
 
         if (ext_settings.enabled || id == "base") {
             info("Enabling extension {}", id);

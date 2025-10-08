@@ -10,8 +10,5 @@ mods = [
     { enabled = true, name = "default", path = "mod" }
 ]
 
-[extension.hoodie_patcher]
-enabled = false
-
 [extension.scylla_hide]
 enabled = false

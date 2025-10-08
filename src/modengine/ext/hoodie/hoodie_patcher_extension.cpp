@@ -14,6 +14,7 @@ void HoodiePatcherExtension::debug_anim_speed_patches(bool player, bool enemy) {
     if (!(player || enemy))
         return;
 
+    // expected: base + 0x8e1680
     const auto worldcharmandbg_set_aob = "48 8b c4 55 41 56 41 57 48 8d 68 a1 48 81 ec 00 01 00 00 48 c7 45 a7 fe ff ff ff 48 89 58 10 48 89 70 18 48 89 78 20 0f 29 70 d8 0f 29 78 c8 44 0f 29 40 b8 44 0f 29 48 a8 44 0f 29 50 98 44 0f 29 58 88 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 45 df 48 8b f1 48 8b 05 ?? ?? ?? ?? 48 85 c0 75 26 4c 8d 0d"_aob;
 
     auto payload = new std::tuple(this, player, enemy);

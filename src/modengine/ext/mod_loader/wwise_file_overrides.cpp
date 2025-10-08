@@ -47,17 +47,17 @@ const wchar_t* prefixes[3] = {
     L"sd/ja/",
 };
 
-std::optional<fs::path> check_paths(const std::wstring filename) {
+std::optional<fs::path> check_paths(const std::wstring& filename) {
     for (auto prefix: prefixes) {
         if (auto override = find_override_file(prefix+filename)) {
             return override;
         }
     }
 
-    return {};
+    return std::nullopt;
 }
 
-std::optional<fs::path> find_override(const std::wstring filename)
+std::optional<fs::path> find_override(const std::wstring& filename)
 {
     // Check wem/<first to digits of filename>/<filename> too since ER uses 
     // this format
@@ -73,12 +73,12 @@ std::optional<fs::path> find_override(const std::wstring filename)
     return check_paths(filename);
 }
 
-std::optional<std::wstring> normalize_filename(const std::wstring path) {
+std::optional<std::wstring> normalize_filename(const std::wstring& path) {
     if (path.starts_with(L"sd:/")) {
         return path.substr(4);
     }
 
-    return {};
+    return std::nullopt;
 }
 
 Hook<decltype(ak_file_location_resolver_open)> hooked_ak_file_location_resolver_open = Hook<decltype(ak_file_location_resolver_open)>();
@@ -93,13 +93,13 @@ void* __cdecl ak_file_location_resolver_open(UINT64 p1, wchar_t* path, AKOpenMod
         return hooked_ak_file_location_resolver_open.original(p1, path, openMode, p4, p5, p6);
     }
 
-    auto filename = normalized.value();
+    auto filename = *normalized;
     auto override = find_override(filename);
     if (!override.has_value()) {
         return hooked_ak_file_location_resolver_open.original(p1, path, openMode, p4, p5, p6);
     }
 
-    auto override_path_string = override.value().wstring();
+    auto override_path_string = override->wstring();
     return hooked_ak_file_location_resolver_open.original(p1, override_path_string.data(), AKOpenMode::READ, p4, p5, p6);
 }
 

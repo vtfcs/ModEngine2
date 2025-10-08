@@ -7,10 +7,6 @@ namespace modengine {
 
 extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 
-static auto replace_with(const std::string_view& s) {
-    return replace_with(s.begin(), s.end());
-}
-
 namespace scripting {
 
 static bool replace_at_(uintptr_t addr, PatchFunction function, uint16_t patch_size, PatchMemoryType mem_type) {
@@ -35,11 +31,11 @@ void bind_patch_api(ModEngine* modengine, sol::state_view& lua) {
     });
 
     lua.set_function("patch_at_address", [](uintptr_t addr, std::string replacement, int mem_type) -> bool {
-        return replace_at_(addr, replace_with(replacement), (uint16_t)replacement.size(), (PatchMemoryType)mem_type);
+        return replace_at_(addr, replace_with_str(replacement), (uint16_t)replacement.size(), (PatchMemoryType)mem_type);
     });
 
     lua.set_function("patch_with_pattern", [](std::string pattern, std::string replacement, int mem_type) -> bool {
-        return replace_(pattern, replace_with(replacement), (uint16_t)replacement.size(), (PatchMemoryType)mem_type);
+        return replace_(pattern, replace_with_str(replacement), (uint16_t)replacement.size(), (PatchMemoryType)mem_type);
     });
 }
 }

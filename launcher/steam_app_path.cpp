@@ -13,27 +13,22 @@
 
 namespace fs = std::filesystem;
 
-auto parse_vdf(const fs::path path)
-{
+auto parse_vdf(const fs::path path) {
     auto file = std::ifstream { path };
     return tyti::vdf::read(file);
 }
 
-//TODO: std::nullopt doesn't work for some reason
-auto nullpath() noexcept
-{
-    return std::optional<fs::path> {};
+std::optional<fs::path> nullpath() noexcept {
+    return std::nullopt;
 }
 
-auto maybe_path(const fs::path path) -> std::optional<fs::path>
-{
+auto maybe_path(const fs::path path) -> std::optional<fs::path> {
     if (!fs::exists(path))
         return std::nullopt;
-    return std::make_optional(path.lexically_normal());
+    return path.lexically_normal();
 }
 
-auto get_steam_path()
-{
+auto get_steam_path() {
     auto key = winreg::RegKey { HKEY_CURRENT_USER, LR"(Software\Valve\Steam)" };
     return fs::path { key.GetStringValue(L"SteamPath") };
 }
@@ -69,6 +64,6 @@ std::optional<fs::path> get_game_path(std::wstring_view app_id)
     if (!manifest_path)
         return nullpath();
 
-    const auto manifest = parse_vdf(manifest_path.value());
+    const auto manifest = parse_vdf(*manifest_path);
     return maybe_path(manifest_path->parent_path() / "common" / manifest.attribs.at("installdir"));
 }

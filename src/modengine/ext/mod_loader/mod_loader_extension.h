@@ -22,7 +22,7 @@ public:
 
         name = v.read_config_option<std::wstring>({ "name" }).value_or(L"Unknown");
         enabled = v.read_config_option<bool>({ "enabled" }).value_or(true);
-        location = loc.value();
+        location = *loc;
 
         return true;
     }

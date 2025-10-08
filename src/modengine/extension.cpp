@@ -10,11 +10,11 @@ extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 
 static constexpr auto&& deprecated_api_msg = "Removed this function from API for Extension Connector V1";
 
-void ModEngineExtensionConnectorV1::deprecated_register_hook(GameType type, legacy::Hook* hook) {
+void ModEngineExtensionConnectorV1::deprecated_register_hook(GameType, legacy::Hook*) {
     throw std::runtime_error(deprecated_api_msg);
 }
 
-void ModEngineExtensionConnectorV1::deprecated_register_hook(GameType type, legacy::ScannedHook* hook) {
+void ModEngineExtensionConnectorV1::deprecated_register_hook(GameType, legacy::ScannedHook*) {
     throw std::runtime_error(deprecated_api_msg);
 }
 
@@ -22,11 +22,11 @@ void ModEngineExtensionConnectorV1::deprecated_install_hooks() {
     throw std::runtime_error(deprecated_api_msg);
 }
 
-void ModEngineExtensionConnectorV1::deprecated_register_patch(GameType type, const std::string_view& signature, std::function<void(uintptr_t)> replace_callback) {
+void ModEngineExtensionConnectorV1::deprecated_register_patch(GameType, const std::string_view&, std::function<void(uintptr_t)>) {
     throw std::runtime_error(deprecated_api_msg);
 }
 
-void ModEngineExtensionConnectorV1::deprecated_register_patch(GameType type, uint64_t addr, std::function<void(uintptr_t)> replace_callback) {
+void ModEngineExtensionConnectorV1::deprecated_register_patch(GameType, uint64_t, std::function<void(uintptr_t)>) {
     throw std::runtime_error(deprecated_api_msg);
 }
 

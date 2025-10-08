@@ -50,18 +50,22 @@ private:
 
     template <>
     std::optional<fs::path> node_to_val(toml::node& node) const {
-        auto fs_path = fs::path(node.value<std::wstring>().value_or(fs::path()));
+        if (const auto path_string = node.value<std::wstring>(); path_string) {
+            fs::path fs_path = *path_string;
 
-        // if we don't have an absolute path, relativize it to the path we loaded configuration from
-        if (!fs_path.is_absolute()) {
-            fs_path = m_dir_path / fs_path;
+            // if we don't have an absolute path, relativize it to the path we loaded configuration from
+            if (!fs_path.is_absolute()) {
+                fs_path = m_dir_path / fs_path;
+            }
+            
+            if (!fs::exists(fs_path)) {
+                return std::nullopt;
+            }
+            
+            return fs_path;
         }
 
-        if (!fs::exists(fs_path)) {
-            return {};
-        }
-
-        return fs_path;
+        return std::nullopt;
     }
 
     template <typename T>

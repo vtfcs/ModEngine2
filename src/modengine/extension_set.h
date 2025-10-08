@@ -20,8 +20,6 @@ public:
     void detach_all();
     void detach(const std::string& id);
 
-    void reload(const std::string& id);
-
     template <typename T>
     void register_builtin_extension() requires std::is_base_of_v<ModEngineExtension, T>
     {

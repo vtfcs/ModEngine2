@@ -18,11 +18,11 @@ ScanPattern hex_aob(const char* input);
 
 }
 
-inline auto operator ""_aob(const char* input, size_t size) {
+inline auto operator ""_aob(const char* input, size_t) {
     return util::hex_aob(input);
 }
 
-inline auto operator ""_aob_s(const char* input, size_t size) {
+inline auto operator ""_aob_s(const char* input, size_t) {
     return util::hex_string(input);
 }
 

@@ -23,7 +23,7 @@ struct PatchFunction {
 
 template <typename T, T ... values>
 inline auto replace_with_const() {
-    auto callback = +[](uintptr_t addr, void* p) {
+    auto callback = +[](uintptr_t addr, void*) {
         if (addr) {
             const auto arr = std::array { values... };
             std::memcpy((void*)addr, arr.data(), sizeof(T) * arr.size());
@@ -82,6 +82,10 @@ inline auto replace_with(std::initializer_list<T> input) {
     return replace_with(input.begin(), input.end());
 }
 
+inline auto replace_with_str(const std::string_view& str) {
+    return replace_with(str.begin(), str.end());
+}
+
 
 enum PatchMemoryType : int32_t {
     PATCH_MEM_DATA,
@@ -97,7 +101,7 @@ struct Patch {
 template <void (&function)(uintptr_t)>
 struct LightPatchFunction {
     operator PatchFunction() const noexcept {
-        auto f = +[](uintptr_t addr, void* payload) {
+        auto f = +[](uintptr_t addr, void*) {
             if (addr) {
                 function(addr);
             }

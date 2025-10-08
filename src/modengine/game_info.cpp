@@ -36,7 +36,7 @@ static std::optional<GameType> game_type_for_exe(const std::wstring& exe_name) {
         return ty->second;
     }
 
-    return {};
+    return std::nullopt;
 }
 
 static std::string version_for_file(const std::wstring& exe_path) {
@@ -96,7 +96,7 @@ std::optional<GameInfo> GameInfo::from_current_module()
     const auto ty = game_type_for_exe(exe_name);
 
     if (!ty) {
-        return {};
+        return std::nullopt;
     }
 
     return GameInfo { *ty, version_for_file(exe_path) };

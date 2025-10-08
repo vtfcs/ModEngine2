@@ -67,7 +67,7 @@ std::optional<fs::path> find_override_file(const fs::path& game_path)
         }
     }
 
-    return {};
+    return std::nullopt;
 }
 
 /* Check if the given path is an archive reference and replaces
@@ -113,7 +113,7 @@ void process_archive_path(wchar_t* raw_path, size_t raw_path_len)
             return;
         }
 
-        override_path = override.value();
+        override_path = *override;
         archive_override_paths[local_file_key] = override_path;
 
         debug(L"Found override in {}", override_path.native());

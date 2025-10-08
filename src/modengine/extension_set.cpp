@@ -143,9 +143,6 @@ void ExtensionSet::detach(const std::string& id)
     }
 }
 
-void ExtensionSet::reload(const std::string& id) {
-
-}
 
 void ExtensionSet::acquire(ModEngineExtension* extension) {
     m_owned_extension_container.insert(std::make_pair(std::string(extension->id()), std::unique_ptr<ModEngineExtension>(extension)));

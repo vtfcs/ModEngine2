@@ -6,7 +6,8 @@
 #include <stdexcept>
 #include <sstream>
 
-#include "modengine/util/memory_scanner.h"
+#include "modengine/util/scan_pattern.h"
+
 
 namespace modengine {
 

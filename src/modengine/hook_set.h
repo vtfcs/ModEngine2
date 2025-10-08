@@ -8,7 +8,6 @@
 #include <detours/detours.h>
 #include <memory>
 
-#include "game_info.h"
 #include "modengine/hook.h"
 
 

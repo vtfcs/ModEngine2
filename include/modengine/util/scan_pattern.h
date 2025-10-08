@@ -2,6 +2,8 @@
 
 #include <vector>
 #include <span>
+#include <algorithm>
+#include <execution>
 
 
 namespace modengine {
@@ -17,7 +19,7 @@ struct ScanPattern {
         : pattern(std::move(pt))
     { }
 
-    auto search(const std::span<const uint8_t>& region_view) const {
+    auto search_sequential(const std::span<const uint8_t>& region_view) const {
         const auto pattern_size = pattern.size();
         const auto max_search_start = (ptrdiff_t)(region_view.size() - pattern_size);
         for (int i = 0; i < max_search_start; i++) {
@@ -34,6 +36,13 @@ struct ScanPattern {
         }
 
         return region_view.end();
+    }
+
+    auto search(const std::span<const uint8_t>& region_view) const {
+        return std::search(std::execution::par, region_view.begin(), region_view.end(), pattern.begin(), pattern.end(),
+            [](const uint8_t& byte, const uint16_t& symbol) {
+                return byte == symbol || symbol > 0xFF;
+            });
     }
 };
 

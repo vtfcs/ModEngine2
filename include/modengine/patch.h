@@ -25,13 +25,31 @@ template <typename T, T ... values>
 inline auto replace_with_const() {
     auto callback = +[](uintptr_t addr, void* p) {
         if (addr) {
-            auto arr = std::array { values... };
-            auto output_ptr = (T*)addr;
-            std::copy(arr.begin(), arr.end(), output_ptr);
+            const auto arr = std::array { values... };
+            std::memcpy((void*)addr, arr.data(), sizeof(T) * arr.size());
         }
     };
 
     return PatchFunction { callback, nullptr };
+}
+
+template <typename T>
+inline auto replace_with(const T& value) {
+    auto payload = new T(value);
+
+    using ValPtr = decltype(payload);
+
+    auto callback = +[](uintptr_t addr, void* p) {
+        auto val_ptr = reinterpret_cast<ValPtr>(p);
+
+        if (addr) {
+            std::memcpy((void*)addr, val_ptr, sizeof(T));
+        }
+
+        delete val_ptr;
+    };
+
+    return PatchFunction { callback, (void*)payload };
 }
 
 template <std::contiguous_iterator It>
@@ -49,8 +67,7 @@ inline auto replace_with(It first, It last) {
         auto dyn_array_ptr = reinterpret_cast<DynArrayPtr>(p);
 
         if (addr) {
-            auto output_ptr = (T*)addr;
-            std::copy(dyn_array_ptr->first, dyn_array_ptr->first + dyn_array_ptr->second, output_ptr);
+            std::memcpy((void*)addr, dyn_array_ptr->first, sizeof(T) * dyn_array_ptr->second);
         }
 
         delete[] dyn_array_ptr->first;

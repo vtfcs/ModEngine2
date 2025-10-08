@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.17)
+
+set(CMAKE_BUILD_TYPE $<IF:$<CONFIG:Debug>,Debug,Release>)
+
 project(modengine2)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")

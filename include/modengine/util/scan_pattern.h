@@ -19,30 +19,16 @@ struct ScanPattern {
         : pattern(std::move(pt))
     { }
 
-    auto search_sequential(const std::span<const uint8_t>& region_view) const {
-        const auto pattern_size = pattern.size();
-        const auto max_search_start = (ptrdiff_t)(region_view.size() - pattern_size);
-        for (int i = 0; i < max_search_start; i++) {
-            bool found = true;
-            for (int j = 0; j < pattern_size; j++) {
-                if (auto symbol = pattern[j]; region_view[i + j] != symbol && symbol <= 0xFF) {
-                    found = false;
-                    break;
-                }
-            }
-            if (found) {
-                return region_view.begin() + i;
-            }
-        }
-
-        return region_view.end();
-    }
-
     auto search(const std::span<const uint8_t>& region_view) const {
         return std::search(std::execution::par, region_view.begin(), region_view.end(), pattern.begin(), pattern.end(),
             [](const uint8_t& byte, const uint16_t& symbol) {
-                return byte == symbol || symbol > 0xFF;
+                const uint16_t mask = (uint16_t)(~symbol) >> 0x8;
+                return (byte & mask) == (symbol & mask);
             });
+    }
+
+    auto view() const {
+        return std::span(pattern.begin(), pattern.end());
     }
 };
 
@@ -74,120 +60,4 @@ struct LightScanFunction {
     }
 };
 
-}
-
-namespace std {
-    template <typename CharT>
-    struct formatter<modengine::ScanPattern, CharT> {
-        enum Wildcard {
-            QUESTION_MARK,
-            STAR
-        };
-
-        Wildcard wildcard = QUESTION_MARK;
-        bool uppercase = false;
-        bool comma = false;
-
-        constexpr auto parse(auto& ctx) {
-            auto it = ctx.begin();
-            auto end = ctx.end();
-
-            if (it != end && *it == '*') {
-                wildcard = STAR;
-                ++it;
-            }
-            if (it != end && *it == '#') {
-                comma = true;
-                ++it;
-            }
-            if (it != end && *it == 'x') {
-                ++it;
-            }
-            else if (it != end && *it == 'X') {
-                uppercase = true;
-                ++it;
-            }
-
-            if (it != end && *it != '}')
-                throw format_error("Invalid format args for ScanPattern");
-
-            return it;
-        }
-
-        auto format(const modengine::ScanPattern& s, auto& ctx) const {
-            auto out = ctx.out();
-            *out++ = (CharT)'[';
-            
-            auto sbegin = s.pattern.begin();
-            auto send = s.pattern.end();
-
-            if (sbegin != send) {
-                auto sym = *sbegin;
-                if (sym > 0xFF) {
-                    if (wildcard == STAR) {
-                        std::format_to(out, "**");
-                    }
-                    else {
-                        std::format_to(out, "??");
-                    }
-                }
-                else {
-                    if (uppercase) {
-                        std::format_to(out, "{:02X}", sym);
-                    }
-                    else {
-                        std::format_to(out, "{:02x}", sym);
-                    }
-                }
-                ++sbegin;
-            }
-
-            while (sbegin != send) {
-                auto sym = *sbegin;
-                if (sym > 0xFF) {
-                    if (comma) {
-                        if (wildcard == STAR) {
-                            std::format_to(out, ", **");
-                        }
-                        else {
-                            std::format_to(out, ", ??");
-                        }
-                    }
-                    else {
-                        if (wildcard == STAR) {
-                            std::format_to(out, " **");
-                        }
-                        else {
-                            std::format_to(out, " ??");
-                        }
-                    }
-                }
-                else {
-                    if (comma && uppercase) {
-                        std::format_to(out, ", {:02X}", sym);
-                    }
-                    else if (comma && !uppercase) {
-                        std::format_to(out, ", {:02x}", sym);
-                    }
-                    else if (!comma && uppercase) {
-                        std::format_to(out, " {:02X}", sym);
-                    } 
-                    else {
-                        std::format_to(out, " {:02x}", sym);
-                    }
-                }
-
-                ++sbegin;
-            }
-
-            *out++ = (CharT)']';
-
-            return out;
-        }
-    };
-}
-
-namespace fmt {
-template <typename CharT>
-struct formatter<modengine::ScanPattern, CharT> : std::formatter<modengine::ScanPattern, CharT> { };
 }

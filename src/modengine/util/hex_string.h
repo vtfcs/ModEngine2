@@ -1,10 +1,7 @@
 #pragma once
 
 #include <cstddef>
-#include <algorithm>
 #include <string>
-#include <stdexcept>
-#include <sstream>
 
 #include "modengine/util/scan_pattern.h"
 
@@ -13,17 +10,17 @@ namespace modengine {
 
 namespace util {
 
-std::string hex_string(const char* input);
-ScanPattern hex_aob(const char* input);
+std::string hex_string(const std::string_view& input);
+ScanPattern hex_aob(const std::string_view& input);
 
 }
 
-inline auto operator ""_aob(const char* input, size_t) {
-    return util::hex_aob(input);
+inline auto operator ""_aob(const char* input, size_t size) {
+    return util::hex_aob(std::string_view(input, size));
 }
 
-inline auto operator ""_aob_s(const char* input, size_t) {
-    return util::hex_string(input);
+inline auto operator ""_aob_s(const char* input, size_t size) {
+    return util::hex_string(std::string_view(input, size));
 }
 
 }

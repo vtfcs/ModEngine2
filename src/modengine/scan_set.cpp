@@ -1,6 +1,8 @@
 
 #include <spdlog/spdlog.h>
+
 #include "scan_set.h"
+#include "modengine/util/format_scan_pattern.h"
 
 
 namespace modengine {

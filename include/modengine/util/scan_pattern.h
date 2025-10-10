@@ -11,11 +11,11 @@ namespace modengine {
 struct ScanPattern {
     std::vector<uint16_t> pattern;
 
-    ScanPattern() = default;
-    ScanPattern(const uint16_t* symbols, int32_t num_symbols)
+    constexpr ScanPattern() = default;
+    constexpr ScanPattern(const uint16_t* symbols, int32_t num_symbols)
         : pattern(symbols, symbols + num_symbols)
     { }
-    ScanPattern(std::vector<uint16_t> pt)
+    constexpr ScanPattern(std::vector<uint16_t> pt)
         : pattern(std::move(pt))
     { }
 

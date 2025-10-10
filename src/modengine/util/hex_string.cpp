@@ -25,7 +25,7 @@ inline static constexpr bool is_seperator(char c) {
     return is_space(c) || c == ',';
 }
 
-static std::vector<std::string_view> split_by_whitespace(const std::string_view& str) {
+static constexpr std::vector<std::string_view> split_by_whitespace(const std::string_view& str) {
     std::vector<std::string_view> res;
 
     bool in_token = false;
@@ -63,7 +63,7 @@ inline static constexpr bool is_wildcard(char c) {
 
 static constexpr int HEX_TOKEN_MAX_LENGTH = 16;
 
-static auto hex_cvt(const std::string_view& input) {
+static constexpr auto hex_cvt(const std::string_view& input) {
     std::vector<uint16_t> output;
 
     auto tokens = split_by_whitespace(input);

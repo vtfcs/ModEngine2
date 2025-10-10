@@ -108,9 +108,9 @@ void ScriptHost::run_callbacks(const std::string& name)
 {
     std::shared_lock reader(m_script_lock);
 
-    for (auto itr = m_script_callbacks.begin(); itr != m_script_callbacks.end(); itr++) {
-        if (itr->first == name) {
-            itr->second.fn();
+    for (auto& sc : m_script_callbacks) {
+        if (sc.first == name) {
+            sc.second.fn();
         }
     }
 }

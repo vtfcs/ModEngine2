@@ -3,162 +3,238 @@
 #include "scan_pattern.h"
 
 
-namespace std {
-    template <typename CharT>
-    struct formatter<modengine::ScanPattern, CharT> {
-        enum Wildcard {
-            QUESTION_MARK,
-            DOT,
-            STAR
-        };
+namespace modengine::detail {
 
-        Wildcard wildcard = QUESTION_MARK;
-        bool uppercase = false;
-        bool comma = false;
-        unsigned int field_width = 2;
+template <typename CharT, template <typename> class ParseContext, template <typename, typename> class FormatContext, template <typename> class FormatFunctions, class FormatError>
+struct ScanPatternFormatter {
+    enum Wildcard {
+        QUESTION_MARK,
+        DOT,
+        STAR
+    };
 
-        static constexpr int HEX_TOKEN_MAX_LENGTH = 16;
+    using ff = FormatFunctions<CharT>;
 
-        constexpr auto parse(auto& ctx) {
-            auto it = ctx.begin();
-            const auto end = ctx.end();
+    Wildcard wildcard = QUESTION_MARK;
+    bool uppercase = false;
+    bool comma = false;
+    unsigned int field_width = 2;
+    unsigned int apostrophe_dist = 0;
 
-            if (it != end && *it == '.') {
-                wildcard = DOT;
+    static constexpr int HEX_TOKEN_MAX_LENGTH = 16;
+    static constexpr int HEX_TOKEN_MIN_LENGTH = 2;
+
+    constexpr auto parse(ParseContext<CharT>& ctx) {
+        auto it = ctx.begin();
+        const auto end = ctx.end();
+
+        if (it != end && *it == '.') {
+            wildcard = DOT;
+            ++it;
+        } else if (it != end && *it == '*') {
+            wildcard = STAR;
+            ++it;
+        }
+
+        if (it != end && *it == '#') {
+            comma = true;
+            ++it;
+        }
+
+        if (it != end && '1' <= *it && *it <= '9') {
+            unsigned int new_width = *it - '0';
+            ++it;
+            if (it != end && '0' <= *it && *it <= '6') {
+                new_width = 10 * new_width + (*it - '0');
                 ++it;
             }
-            else if (it != end && *it == '*') {
-                wildcard = STAR;
-                ++it;
-            }
+            if (new_width > HEX_TOKEN_MAX_LENGTH)
+                throw FormatError("ScanPattern format args: element field width must be less than or equal to 16");
+            if (new_width < HEX_TOKEN_MIN_LENGTH)
+                throw FormatError("ScanPattern format args: element field width must be greater than or equal to 2");
+            if (new_width & 1)
+                throw FormatError("ScanPattern format args: element field width must be an even number");
+            field_width = new_width;
+        }
 
-            if (it != end && *it == '#') {
-                comma = true;
+        if (it != end && *it == '\'') {
+            ++it;
+            if (it != end && *it == '0') {
+                apostrophe_dist = 0;
                 ++it;
-            }
-
-            if (it != end && '1' <= *it && *it <= '9') {
-                unsigned int new_width = *it - '0';
+            } else if (it != end && '1' <= *it && *it <= '9') {
+                unsigned int apo_dist = *it - '0';
                 ++it;
-                if (it != end && '0' <= *it && *it <= '6') {
-                    new_width = 10 * new_width + (*it - '0');
+                if (it != end && '0' <= *it && *it <= '5') {
+                    apo_dist = 10 * apo_dist + (*it - '0');
                     ++it;
                 }
-                if (new_width > HEX_TOKEN_MAX_LENGTH)
-                    new_width = HEX_TOKEN_MAX_LENGTH;
-                field_width = new_width + (new_width & 1);
-            }
-
-            if (it != end && *it == 'x') {
-                ++it;
-            }
-            else if (it != end && *it == 'X') {
-                uppercase = true;
-                ++it;
-            }
-
-            if (it != end && *it != '}')
-                throw format_error("Invalid format args for ScanPattern");
-
-            return it;
-        }
-
-        auto format_symbol(auto out, uint16_t sym) const {
-            bool hi_wildcard = sym & 0xF000;
-            bool lo_wildcard = sym & 0x0F00;
-
-            auto lo = sym & 0x0F;
-            auto hi = (sym >> 4u) & 0x0F;
-            auto hilo = sym & 0xFF;
-
-            if (hi_wildcard && lo_wildcard) {
-                if (wildcard == DOT)
-                    return std::format_to(out, "..");
-                else if (wildcard == STAR)
-                    return std::format_to(out, "**");
-                else
-                    return std::format_to(out, "??");
-            } else if (hi_wildcard) {
-                if (wildcard == DOT)
-                    if (uppercase)
-                        return std::format_to(out, ".{:1X}", lo);
-                    else
-                        return std::format_to(out, ".{:1x}", lo);
-                else if (wildcard == STAR)
-                    if (uppercase)
-                        return std::format_to(out, "*{:1X}", lo);
-                    else
-                        return std::format_to(out, "*{:1x}", lo);
-                else
-                    if (uppercase)
-                        return std::format_to(out, "?{:1X}", lo);
-                    else
-                        return std::format_to(out, "?{:1x}", lo);
-            } else if (lo_wildcard) {
-                if (wildcard == DOT)
-                    if (uppercase)
-                        return std::format_to(out, "{:1X}.", hi);
-                    else
-                        return std::format_to(out, "{:1x}.", hi);
-                else if (wildcard == STAR)
-                    if (uppercase)
-                        return std::format_to(out, "{:1X}*", hi);
-                    else
-                        return std::format_to(out, "{:1x}*", hi);
-                else
-                    if (uppercase)
-                        return std::format_to(out, "{:1X}?", hi);
-                    else
-                        return std::format_to(out, "{:1x}?", hi);
-            } else {
-                if (uppercase)
-                    return std::format_to(out, "{:02X}", hilo);
-                else
-                    return std::format_to(out, "{:02x}", hilo);
+                if (apo_dist >= field_width)
+                    throw FormatError("ScanPattern format args: digit separator distance must be less than element field width (16)");
+                if (apo_dist <= HEX_TOKEN_MIN_LENGTH)
+                    throw FormatError("ScanPattern format args: digit separator distance must be greater than 2");
+                if (apo_dist & 1)
+                    throw FormatError("ScanPattern format args: digit separator distance must be an even number");
+                apostrophe_dist = apo_dist;
             }
         }
 
-        void format_symbol_seq(auto out, auto ptr, int seq_size, bool& is_first) const {
-            if (!is_first) {
-                if (comma)
-                    std::format_to(out, ",");
-                std::format_to(out, " ");
-            }
-            else
-                is_first = false;
-
-            for (int i = seq_size; i > 0; --i) {
-                format_symbol(out, ptr[i - 1]);
-            }
+        if (it != end && *it == 'x') {
+            ++it;
+        } else if (it != end && *it == 'X') {
+            uppercase = true;
+            ++it;
         }
 
-        auto format(const modengine::ScanPattern& s, auto& ctx) const {
-            auto out = ctx.out(); // assume back_insert_iterator
-            *out = (CharT)'[';
-            
-            auto ptr = s.view().data();
-            const auto end_ptr = ptr + s.view().size();
+        if (it != end && *it != '}')
+            throw FormatError("Invalid format args for ScanPattern");
 
-            const auto num_symbols = field_width / 2;
+        return it;
+    }
 
-            bool is_first = true;
 
-            for (; ptr <= end_ptr - num_symbols; ptr += num_symbols) {
-                format_symbol_seq(out, ptr, num_symbols, is_first);
-            }
+    template <Wildcard wc, bool uc>
+    auto format_symbol_eval(auto out, uint16_t sym) const {
+        bool hi_wildcard = sym & 0xF000;
+        bool lo_wildcard = sym & 0x0F00;
 
-            if (ptr < end_ptr) {
-                format_symbol_seq(out, ptr, (int)(end_ptr - ptr), is_first);
-            }
+        auto lo = sym & 0x0F;
+        auto hi = (sym >> 4u) & 0x0F;
+        auto hilo = sym & 0xFF;
 
-            *out = (CharT)']';
+        constexpr auto&& wc_display = wc == DOT ? "." : (wc == STAR ? "*" : "?");
+        constexpr auto&& hex_fmt = uc ? "X" : "x";
+        static constexpr auto single_fmt = std::string("{:1").append(hex_fmt).append("}");
 
-            return out;
+        static constexpr auto none_fmt = std::string { wc_display }.append(wc_display);
+        static constexpr auto hi_fmt = std::string { single_fmt }.append(wc_display);
+        static constexpr auto lo_fmt = std::string { wc_display }.append(single_fmt);
+        static constexpr auto both_fmt = std::string("{:02").append(hex_fmt).append("}");
+
+        if (hi_wildcard && lo_wildcard) {
+            return ff::format_to(out, none_fmt);
+        } else if (hi_wildcard) {
+            return ff::format_to(out, lo_fmt, lo);
+        } else if (lo_wildcard) {
+            return ff::format_to(out, hi_fmt, hi);
+        } else {
+            return ff::format_to(out, both_fmt, hilo);
         }
-    };
+    }
+
+    using ComparableInputIterator = decltype(ScanPattern{}.view().begin());
+
+    template <Wildcard wc, bool uc, bool cm>
+    void format_symbol_seq_eval(auto out, const ComparableInputIterator seq_begin, int seq_size, bool& is_first) const {
+        constexpr auto&& sep = []() -> auto&& { if constexpr (cm) return ", "; else return " "; }();
+        if (!is_first) {
+            ff::format_to(out, sep);
+        } else
+            is_first = false;
+
+        const int apo_count = apostrophe_dist / 2;
+        const bool display_apostrophe = apo_count > 0;
+
+        int i = seq_size;
+        format_symbol_eval<wc, uc>(out, seq_begin[i - 1]);
+        --i;
+        for (; i > 0; --i) {
+            if (display_apostrophe && (i % apo_count == 0)) {
+                ff::format_to(out, "'");
+            }
+            format_symbol_eval<wc, uc>(out, seq_begin[i - 1]);
+        }
+    }
+
+    template <Wildcard wc, bool uc, bool cm>
+    void format_inner_eval(auto out, const ComparableInputIterator begin, const ComparableInputIterator end) const {
+        const auto num_symbols = field_width / 2;
+
+        bool is_first = true;
+
+        auto seq = begin;
+
+        for (; seq <= end - num_symbols; seq += num_symbols) {
+            format_symbol_seq_eval<wc, uc, cm>(out, seq, num_symbols, is_first);
+        }
+
+        if (seq < end) {
+            format_symbol_seq_eval<wc, uc, cm>(out, seq, (int)(end - seq), is_first);
+        }
+    }
+
+    inline void format_inner(auto out, const ComparableInputIterator begin, const ComparableInputIterator end) const {
+        if (wildcard == QUESTION_MARK && uppercase && comma) {
+            format_inner_eval<QUESTION_MARK, true, true>(out, begin, end);
+        } else if (wildcard == QUESTION_MARK && uppercase && !comma) {
+            format_inner_eval<QUESTION_MARK, true, false>(out, begin, end);
+        } else if (wildcard == QUESTION_MARK && !uppercase && comma) {
+            format_inner_eval<QUESTION_MARK, false, true>(out, begin, end);
+        } else if (wildcard == QUESTION_MARK && !uppercase && !comma) {
+            format_inner_eval<QUESTION_MARK, false, false>(out, begin, end);
+        } else if (wildcard == DOT && uppercase && comma) {
+            format_inner_eval<DOT, true, true>(out, begin, end);
+        } else if (wildcard == DOT && uppercase && !comma) {
+            format_inner_eval<DOT, true, false>(out, begin, end);
+        } else if (wildcard == DOT && !uppercase && comma) {
+            format_inner_eval<DOT, false, true>(out, begin, end);
+        } else if (wildcard == DOT && !uppercase && !comma) {
+            format_inner_eval<DOT, false, false>(out, begin, end);
+        } else if (wildcard == STAR && uppercase && comma) {
+            format_inner_eval<STAR, true, true>(out, begin, end);
+        } else if (wildcard == STAR && uppercase && !comma) {
+            format_inner_eval<STAR, true, false>(out, begin, end);
+        } else if (wildcard == STAR && !uppercase && comma) {
+            format_inner_eval<STAR, false, true>(out, begin, end);
+        } else if (wildcard == STAR && !uppercase && !comma) {
+            format_inner_eval<STAR, false, false>(out, begin, end);
+        }
+    }
+
+    template <typename OutputIt>
+    auto format(const ScanPattern& s, FormatContext<OutputIt, CharT>& ctx) const {
+        auto out = ctx.out(); // assume back_insert_iterator
+        *out = (CharT)'[';
+
+        auto sview = s.view();
+        format_inner(out, sview.begin(), sview.end());
+
+        *out = (CharT)']';
+
+        return out;
+    }
+};
+
+template <typename CharT>
+struct StdFormatFunctions {
+    template <typename OutputIt, typename ... Args>
+    static auto format_to(OutputIt out, std::basic_format_string<CharT, std::type_identity_t<Args>...> fmt, Args&& ... args) {
+        return std::format_to(out, fmt, std::forward<Args>(args)...);
+    }
+};
+
+template <typename CharT>
+struct FmtFormatFunctions {
+    template <typename OutputIt, typename ... Args>
+    static auto format_to(OutputIt out, fmt::basic_format_string<CharT, std::type_identity_t<Args>...> fmt, Args&& ... args) {
+        return fmt::format_to(out, fmt, std::forward<Args>(args)...);
+    }
+};
+
+template <typename CharT>
+using std_ScanPatternFormatter = ScanPatternFormatter<CharT, std::basic_format_parse_context, std::basic_format_context, StdFormatFunctions, std::format_error>;
+
+template <typename CharT>
+using fmt_ScanPatternFormatter = ScanPatternFormatter<CharT, fmt::basic_format_parse_context, fmt::basic_format_context, FmtFormatFunctions, fmt::format_error>;
+
+}
+
+namespace std {
+template <typename CharT>
+struct formatter<modengine::ScanPattern, CharT> : modengine::detail::std_ScanPatternFormatter<CharT> { };
 }
 
 namespace fmt {
 template <typename CharT>
-struct formatter<modengine::ScanPattern, CharT> : std::formatter<modengine::ScanPattern, CharT> { };
+struct formatter<modengine::ScanPattern, CharT> : modengine::detail::fmt_ScanPatternFormatter<CharT> { };
 }

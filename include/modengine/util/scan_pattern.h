@@ -27,7 +27,7 @@ struct ScanPattern {
             });
     }
 
-    auto view() const {
+    constexpr auto view() const {
         return std::span(pattern.begin(), pattern.end());
     }
 };

@@ -61,14 +61,14 @@ inline static constexpr bool is_wildcard(char c) {
     return c == '?' || c == '.' || c == '*';
 }
 
-static constexpr int HEX_TOKEN_MAX_LENGTH = 16;
-
 static constexpr auto hex_cvt(const std::string_view& input) {
     std::vector<uint16_t> output;
 
     auto tokens = split_by_whitespace(input);
 
     output.reserve(tokens.size());
+
+    constexpr int HEX_TOKEN_MAX_LENGTH = 16;
 
     for (const auto& token : tokens) {
         uint64_t mask = 0, value = 0;
@@ -78,44 +78,29 @@ static constexpr auto hex_cvt(const std::string_view& input) {
         if (token_length > HEX_TOKEN_MAX_LENGTH) {
             throw std::runtime_error(std::format("AoB pattern string contains hex token which cannot be represented as integral type - too many characters in '{}'", token));
         }
-        uint64_t base = 1;
-        bool wc_end = false;
-        {
-            auto it = token.rbegin();
-            const auto end = token.rend();
-            for (; it != end; ++it) {
-                auto c = *it;
 
-                if (is_wildcard(c)) {
-                    mask = mask | (base * 0xFu);
-                    wc_end = true;
-                } else {
-                    unsigned char cvt = hex2bin(c);
-                    value = value | (base * cvt);
-                    wc_end = false;
-                }
-                base = base << 4;
+        if (token_length == 1 && is_wildcard(token[0]))
+            mask = (mask << 4u) | 0xFu;
+
+        for (auto c : token) {
+            if (is_wildcard(c)) {
+                mask = (mask << 4u) | 0xFu;
+                value = value << 4u;
+            } else {
+                unsigned char cvt = hex2bin(c);
+                value = (value << 4u) | cvt;
+                mask = mask << 4u;
             }
         }
 
-        int odd_length = token_length & 1;
-
-        if (odd_length && wc_end) {
-            mask = mask | (base * 0xFu);
-        }
-
-        auto num_symbols = (token_length + odd_length) / 2;
-
-        uint8_t value_bytes[sizeof(value)];
-        uint8_t mask_bytes[sizeof(mask)];
-
-        std::memcpy(value_bytes, &value, sizeof(value));
-        std::memcpy(mask_bytes, &mask, sizeof(mask));
+        const auto num_symbols = (token_length + (token_length & 1)) / 2;
 
         for (size_t i = 0; i < num_symbols; ++i) {
-            uint16_t vl = value_bytes[i];
-            uint16_t ms = mask_bytes[i];
+            uint16_t vl = value & 0xFF;
+            uint16_t ms = mask & 0xFF;
             output.push_back((ms << 0x8) | vl);
+            value = value >> 0x8u;
+            mask = mask >> 0x8u;
         }
     }
 

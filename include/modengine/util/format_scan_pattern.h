@@ -133,8 +133,8 @@ namespace std {
         }
 
         auto format(const modengine::ScanPattern& s, auto& ctx) const {
-            auto out = ctx.out();
-            *out++ = (CharT)'[';
+            auto out = ctx.out(); // assume back_insert_iterator
+            *out = (CharT)'[';
             
             auto ptr = s.view().data();
             const auto end_ptr = ptr + s.view().size();
@@ -151,7 +151,7 @@ namespace std {
                 format_symbol_seq(out, ptr, (int)(end_ptr - ptr), is_first);
             }
 
-            *out++ = (CharT)']';
+            *out = (CharT)']';
 
             return out;
         }

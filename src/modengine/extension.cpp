@@ -109,9 +109,9 @@ void ModEngineExtensionConnectorV2::acquire_extension(ModEngineExtension* extens
 
 static uintptr_t func_scan_follow(uintptr_t addr, int64_t offst, HookScanMode mode) {
     
-    static constexpr int NEAR_CALL_OPCODE_LENGTH = 1;
-    static constexpr int NEAR_JUMP_OPCODE_LENGTH = NEAR_CALL_OPCODE_LENGTH;
-    static constexpr int NEAR_JUMP_OPCODE_START = 0xe9;
+    constexpr int NEAR_CALL_OPCODE_LENGTH = 1;
+    constexpr int NEAR_JUMP_OPCODE_LENGTH = NEAR_CALL_OPCODE_LENGTH;
+    constexpr int NEAR_JUMP_OPCODE_START = 0xe9;
 
     addr += offst;
     if (mode == SCAN_CALL_INST) {

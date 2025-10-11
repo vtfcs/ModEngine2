@@ -42,14 +42,14 @@ void ModEngineBaseExtension::panic_mode_patch() {
 
     auto callback = +[](uintptr_t addr, void* payload) {
         if (addr) {
-            static constexpr auto MOV_OPCODE_LENGTH = 2;
+            constexpr auto MOV_OPCODE_LENGTH = 2;
 
             debug("Following panic mode address");
             // address ---> mov eax, [rip + panic_offset]
             // 2 bytes mov, 4 bytes offset
             // expected: base + 0x4658A18
             const auto panic_mode_address = util::get_instruction_relative_address(addr + 0xA, MOV_OPCODE_LENGTH);
-            debug("Found address: 0x{:08x}", panic_mode_address);
+            debug("Found address: {:#08x}", panic_mode_address);
 
             reinterpret_cast<ModEngineBaseExtension*>(payload)->register_patch(ALL, panic_mode_address, replace_with_const<uint32_t, 0x02>(), 0x4, PATCH_MEM_DATA);
         }

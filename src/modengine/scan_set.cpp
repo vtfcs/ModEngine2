@@ -20,7 +20,7 @@ void ScanSet::process_all(const MemoryScanner& scanner) {
             continue;
         }
         auto addr = loc->first;
-        debug("Found address at 0x{:08x}", addr);
+        debug("Found address at {:#08x}", addr);
 
         function(addr);
     }

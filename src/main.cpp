@@ -180,7 +180,7 @@ int WINAPI modengine_entrypoint(void) {
         settings_status.found_local_config,
         settings_status.found_global_config);
     info("Main thread ID: {}", GetCurrentThreadId());
-    debug("Base address: 0x{0:08x}", (uintptr_t)GetModuleHandle(NULL));
+    debug("Base address: {:#08x}", (uintptr_t)GetModuleHandle(NULL));
 
     mod_engine_global.reset(new ModEngine { *game_info, settings, config });
 

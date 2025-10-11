@@ -38,7 +38,7 @@ int HookSet::hook_all()
             continue;
         }
 
-        debug("Applying hook at address 0x{0:08x}", reinterpret_cast<uintptr_t>(hook->original));
+        debug("Applying hook at address {:#08x}", reinterpret_cast<uintptr_t>(hook->original));
 
         txn_status = DetourAttach((PVOID*)&hook->original, (PVOID)hook->replacement);
 

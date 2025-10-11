@@ -25,9 +25,9 @@ void HoodiePatcherExtension::debug_anim_speed_patches(bool player, bool enemy) {
         auto args_ptr = reinterpret_cast<ArgsPtr>(p);
 
         if (addr) {
-            static constexpr auto READ_ENEMY_SPEED_INST_OFFSET = 0x7aa;
-            static constexpr auto READ_PLAYER_SPEED_INST_OFFSET = 0x93a;
-            static constexpr auto MOV_OPCODE_LENGTH = 3;
+            constexpr auto READ_ENEMY_SPEED_INST_OFFSET = 0x7aa;
+            constexpr auto READ_PLAYER_SPEED_INST_OFFSET = 0x93a;
+            constexpr auto MOV_OPCODE_LENGTH = 3;
 
             auto& [ext, ply, enm] = *args_ptr;
 

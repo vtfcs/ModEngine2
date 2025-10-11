@@ -112,7 +112,7 @@ void ExtensionSet::detach_all() {
     }
     m_extensions.clear();
 
-    m_owned_extension_container.clear();
+    m_owned_extensions.clear();
 
     for (const auto& [id, handle] : m_extension_modules) {
         if (!FreeLibrary(handle)) {
@@ -132,7 +132,7 @@ void ExtensionSet::detach(const std::string& id)
     m_extensions[id]->on_detach();
     m_extensions.erase(id);
 
-    m_owned_extension_container.erase(id);
+    m_owned_extensions.erase(id);
 
     if (m_extension_modules.contains(id)) {
         if (auto handle = m_extension_modules[id]; !FreeLibrary(handle)) {
@@ -145,7 +145,7 @@ void ExtensionSet::detach(const std::string& id)
 
 
 void ExtensionSet::acquire(ModEngineExtension* extension) {
-    m_owned_extension_container.insert(std::make_pair(std::string(extension->id()), std::unique_ptr<ModEngineExtension>(extension)));
+    m_owned_extensions.insert(std::make_pair(std::string(extension->id()), std::unique_ptr<ModEngineExtension>(extension)));
 }
 
 }

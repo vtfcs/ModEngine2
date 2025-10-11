@@ -1,6 +1,8 @@
-#include "platform.h"
-
 #include <windows.h>
+
+#include <spdlog/spdlog.h>
+
+#include "platform.h"
 
 
 extern HANDLE g_hProcess;
@@ -21,8 +23,12 @@ uintptr_t rva2addr(ptrdiff_t offset) {
 }
 
 void patch_memory(void* mem_location, void (*patch_function)(void*, void*), void* function_payload, int32_t patch_size, bool flush_icache_atfer) {
-    if (patch_size <= 0)
+    if (patch_size <= 0) {
+        spdlog::warn("Tried to apply patch at address {:p} with size {:#02x}", mem_location, patch_size);
         return;
+    }
+
+    spdlog::debug("Applying patch at address {:p} with size {:#02x}", mem_location, patch_size);
     DWORD oldProtect;
     if (!VirtualProtect(mem_location, patch_size, PAGE_EXECUTE_READWRITE, &oldProtect)) {
         throw std::runtime_error("Unable to change process memory protection flags");

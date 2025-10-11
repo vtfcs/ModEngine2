@@ -25,7 +25,7 @@ template <typename T, T ... values>
 inline auto replace_with_const() {
     auto callback = +[](uintptr_t addr, void*) {
         if (addr) {
-            const auto arr = std::array { values... };
+            const auto arr = std::array { std::forward<T>(values)... };
             std::memcpy((void*)addr, arr.data(), sizeof(T) * arr.size());
         }
     };

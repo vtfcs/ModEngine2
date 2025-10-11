@@ -10,6 +10,10 @@
 #include <modengine/settings_loader.h>
 
 
+/* DLL export with ordinal 1 to be used by Detours */
+extern "C" __declspec(dllexport) void ModEngineDetourInjection() { }
+
+
 namespace modengine {
 extern std::shared_ptr<MemoryScanner> memory_scanner_global;
 }

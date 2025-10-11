@@ -3,19 +3,6 @@
 #include "modengine/mod_engine.h"
 #include "modengine/extension.h"
 
-typedef HRESULT (fnDirectInput8Create)(
-    HINSTANCE hinst,
-    DWORD dwVersion,
-    REFIID riidltf,
-    LPVOID* ppvOut,
-    LPUNKNOWN punkOuter);
-
-extern "C" __declspec(dllexport) HRESULT __cdecl DirectInput8Create(
-    HINSTANCE hinst,
-    DWORD dwVersion,
-    REFIID riidltf,
-    LPVOID* ppvOut,
-    LPUNKNOWN punkOuter);
 
 typedef INT (*fnWSAStartup)(
     WORD wVersionRequested,

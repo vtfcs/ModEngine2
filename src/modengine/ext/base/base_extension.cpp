@@ -9,11 +9,17 @@
 using namespace spdlog;
 namespace modengine::ext {
 
+typedef HRESULT (__cdecl fnDirectInput8Create)(
+    HINSTANCE hinst,
+    DWORD dwVersion,
+    REFIID riidltf,
+    LPVOID* ppvOut,
+    LPUNKNOWN punkOuter);
+
 static auto hooked_DirectInput8Create = Hook<fnDirectInput8Create>();
 static long(__stdcall* original_D3D11Present)(IDXGISwapChain*, UINT, UINT) = nullptr;
 
-/** This hook is exported as a symbol, so we need to make sure it's not mangled */
-extern "C" __declspec(dllexport) HRESULT __cdecl DirectInput8Create(
+static HRESULT __cdecl tDirectInput8Create(
     HINSTANCE hinst,
     DWORD dwVersion,
     REFIID riidltf,
@@ -23,14 +29,14 @@ extern "C" __declspec(dllexport) HRESULT __cdecl DirectInput8Create(
     return hooked_DirectInput8Create.original(hinst, dwVersion, riidltf, ppvOut, punkOuter);
 }
 
-long __stdcall hooked_D3D11Present(IDXGISwapChain* swap_chain, UINT sync_interval, UINT flags)
+static long __stdcall hooked_D3D11Present(IDXGISwapChain* swap_chain, UINT sync_interval, UINT flags)
 {
     lifecycle::on_frame.fire(swap_chain, sync_interval, flags);
 
     return original_D3D11Present(swap_chain, sync_interval, flags);
 }
 
-void increase_fmod_allocation_limits(uintptr_t addr) {
+static void increase_fmod_allocation_limits(uintptr_t addr) {
     std::uint64_t* allocator_table = reinterpret_cast<uint64_t*>(addr);
     allocator_table[9] *= 3;
     allocator_table[10] *= 3;
@@ -63,23 +69,23 @@ void ModEngineBaseExtension::on_attach() {
 
     // expected: base + 0x465D170
     const auto allocator_table_ds3_aob =
-        "00 00 00 60 00 00 00 00"
-        "00 00 00 60 00 00 00 00"
-        "00 00 00 04 00 00 00 00"
-        "00 00 10 00 00 00 00 00"
-        "00 00 10 00 00 00 00 00"
-        "00 00 00 02 00 00 00 00"
-        "00 00 00 01 00 00 00 00"_aob;
+        "60000000 00000000 "
+        "60000000 00000000 "
+        "04000000 00000000 "
+        "00100000 00000000 "
+        "00100000 00000000 "
+        "02000000 00000000 "
+        "01000000 00000000 "_aob;
 
     // expected: base + 0x3b1bb90
     const auto allocator_table_sekiro_aob =
-        "00 00 10 60 00 00 00 00"
-        "00 00 00 60 00 00 00 00"
-        "00 00 00 04 00 00 00 00"
-        "00 00 10 00 00 00 00 00"
-        "00 00 10 00 00 00 00 00"
-        "00 00 60 00 00 00 00 00"
-        "00 00 00 01 00 00 00 00"_aob;
+        "60100000 00000000 "
+        "60000000 00000000 "
+        "04000000 00000000 "
+        "00100000 00000000 "
+        "00100000 00000000 "
+        "00600000 00000000 "
+        "01000000 00000000 "_aob;
 
     // expected: base + 0x1ff2a23
     const auto exception_filter_aob = "cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc"_aob;
@@ -111,7 +117,7 @@ void ModEngineBaseExtension::on_attach() {
 
     const auto dinput8_path = util::system_directory() / "dinput8.dll";
 
-    register_hook(ALL, &hooked_DirectInput8Create, dinput8_path.wstring(), "DirectInput8Create", DirectInput8Create);
+    register_hook(ALL, &hooked_DirectInput8Create, dinput8_path.wstring(), "DirectInput8Create", tDirectInput8Create);
 
 #if 0
     lifecycle::on_frame.connect(m_render_overlay_cb);

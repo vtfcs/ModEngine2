@@ -42,9 +42,11 @@ static void increase_fmod_allocation_limits(uintptr_t addr) {
     allocator_table[10] *= 3;
 }
 
+using namespace util::scan_pattern_literals;
+
 void ModEngineBaseExtension::panic_mode_patch() {
     // expected: base + 0x1777e10
-    const auto read_panic_mode_aob = "48 89 5c 24 08 57 48 83 ec 70 8b 05 ?? ?? ?? ?? 49 8b d9 49 8b f8 83 f8 02 74 3b 44 8b ca 4c 8b c1 48 8d 15 ?? ?? ?? ?? b9 01 00 00 00 e8 ?? ?? ?? ?? 4c 8b c3 48 8b d7 b1 01 e8"_aob;
+    const auto read_panic_mode_aob = "48 89 5c 24 08 57 48 83 ec 70 8b 05 ?? ?? ?? ?? 49 8b d9 49 8b f8 83 f8 02 74 3b 44 8b ca 4c 8b c1 48 8d 15 ?? ?? ?? ?? b9 01 00 00 00 e8 ?? ?? ?? ?? 4c 8b c3 48 8b d7 b1 01 e8"_pattern;
 
     auto callback = +[](uintptr_t addr, void* payload) {
         if (addr) {
@@ -75,7 +77,7 @@ void ModEngineBaseExtension::on_attach() {
         "00100000 00000000 "
         "00100000 00000000 "
         "02000000 00000000 "
-        "01000000 00000000 "_aob;
+        "01000000 00000000 "_pattern;
 
     // expected: base + 0x3b1bb90
     const auto allocator_table_sekiro_aob =
@@ -85,13 +87,13 @@ void ModEngineBaseExtension::on_attach() {
         "00100000 00000000 "
         "00100000 00000000 "
         "00600000 00000000 "
-        "01000000 00000000 "_aob;
+        "01000000 00000000 "_pattern;
 
     // expected: base + 0x1ff2a23
-    const auto exception_filter_aob = "cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc"_aob;
+    const auto exception_filter_aob = "cc 48 83 ec 28 48 8d 0d bd ff ff ff e8 ?? ?? ?? ?? 33 c0 48 83 c4 28 c3 cc"_pattern;
 
     // expected: base + 0x9b732e
-    const auto bonfire_sacrifice_aob = "66 c7 41 10 00 00 48 8b 88 c8 11 00 00 48 85 c9 74 0e ba 08 01 00 00"_aob;
+    const auto bonfire_sacrifice_aob = "66 c7 41 10 00 00 48 8b 88 c8 11 00 00 48 85 c9 74 0e ba 08 01 00 00"_pattern;
 
     // increase default heap sizes
     register_patch(DS3, allocator_table_ds3_aob, 0, LightPatchFunction<increase_fmod_allocation_limits>{}, 88, PATCH_MEM_DATA);

@@ -39,23 +39,25 @@ std::optional<fs::path> ModLoaderExtension::resolve_mod_path(const ModInfo& mod)
     return std::nullopt;
 }
 
+using namespace util::scan_pattern_literals;
+
 void ModLoaderExtension::on_attach()
 {
     // expected: base + 0xe22a95
-    const auto loose_params_aob_1 = "74 68 48 8b cf 48 89 5c 24 30 e8 ?? ?? ?? ?? 4c 8b 07 33 d2 48 8b cf 48 8b d8 41 ff 50 08 4c 8b 03 48 8b d7 48 8b cb 41 ff 50 68"_aob;
+    const auto loose_params_aob_1 = "74 68 48 8b cf 48 89 5c 24 30 e8 ?? ?? ?? ?? 4c 8b 07 33 d2 48 8b cf 48 8b d8 41 ff 50 08 4c 8b 03 48 8b d7 48 8b cb 41 ff 50 68"_pattern;
     // expected: base + 0x8ff999
-    const auto loose_params_aob_2 = "0f 85 c5 00 00 00 48 8d 4c 24 28 e8 ?? ?? ?? ?? 48 8b f8 48 83 78 18 08 72 03 48 8b 38 48 8b 0d ?? ?? ?? ?? 48 85 c9 75 26"_aob;
+    const auto loose_params_aob_2 = "0f 85 c5 00 00 00 48 8d 4c 24 28 e8 ?? ?? ?? ?? 48 8b f8 48 83 78 18 08 72 03 48 8b 38 48 8b 0d ?? ?? ?? ?? 48 85 c9 75 26"_pattern;
     // expected: base + 0xea1b83
-    const auto loose_params_aob_3 = "e8 ?? ?? ?? ?? 90 e9 ?? ?? ?? ?? 48 8b 95 80 00 00 00 48 8b 0d ?? ?? ?? ?? 48 89 0c c2 8b 45 04 83 f8 ff e9 ?? ?? ?? ?? 48 8b 45 10"_aob;
+    const auto loose_params_aob_3 = "e8 ?? ?? ?? ?? 90 e9 ?? ?? ?? ?? 48 8b 95 80 00 00 00 48 8b 0d ?? ?? ?? ?? 48 89 0c c2 8b 45 04 83 f8 ff e9 ?? ?? ?? ?? 48 8b 45 10"_pattern;
     
     // expected: base + 0x7d660
     // aob contains fixed jump address
-    const auto virtual_to_archive_path_ds3_aob = "40 53 55 56 41 54 41 56 48 83 EC 20 49 8B E8 4C 8B 41 10 4D 8B F1 48 8B F2 48 8B D9 4C 3B C2 0F 82 ?? ?? ?? ?? 49 8B 41 10 4C 8B 64 24 70 49 3B C4 0F 82"_aob;
-    const auto virtual_to_archive_path_sekiro_aob = "40 55 56 41 54 41 55 48 83 EC 28 4D 8B E0 4D 8B E9 4C 8B 41 18 48 8B F2 48 8B E9 4C 3B C2 0F 82 ?? ?? ?? ?? 49 8B 41 18 4C 89 74 24 68 4C 8B 74 24 70 49 3B C6 0F 82"_aob;
-    const auto virtual_to_archive_path_er_aob = "49 8b cf e8 ?? ?? ?? ?? 48 83 7b 20 08 48 8d 4b 08 72 03 48 8b 09 4c 8b 4b 18 41 b8 05 00 00 00 4d 3b c8"_aob;
-    const auto virtual_to_archive_path_ac6_aob = "49 8b cf e8 ?? ?? ?? ?? 48 83 7b 20 08 48 8d 4b 08 72 03 48 8b 09 4c 8b 4b 18 41 b8 05 00 00 00 4d 3b c8"_aob;
+    const auto virtual_to_archive_path_ds3_aob = "40 53 55 56 41 54 41 56 48 83 EC 20 49 8B E8 4C 8B 41 10 4D 8B F1 48 8B F2 48 8B D9 4C 3B C2 0F 82 ?? ?? ?? ?? 49 8B 41 10 4C 8B 64 24 70 49 3B C4 0F 82"_pattern;
+    const auto virtual_to_archive_path_sekiro_aob = "40 55 56 41 54 41 55 48 83 EC 28 4D 8B E0 4D 8B E9 4C 8B 41 18 48 8B F2 48 8B E9 4C 3B C2 0F 82 ?? ?? ?? ?? 49 8B 41 18 4C 89 74 24 68 4C 8B 74 24 70 49 3B C6 0F 82"_pattern;
+    const auto virtual_to_archive_path_er_aob = "49 8b cf e8 ?? ?? ?? ?? 48 83 7b 20 08 48 8d 4b 08 72 03 48 8b 09 4c 8b 4b 18 41 b8 05 00 00 00 4d 3b c8"_pattern;
+    const auto virtual_to_archive_path_ac6_aob = "49 8b cf e8 ?? ?? ?? ?? 48 83 7b 20 08 48 8d 4b 08 72 03 48 8b 09 4c 8b 4b 18 41 b8 05 00 00 00 4d 3b c8"_pattern;
     
-    const auto ak_file_location_resolver_open_aob = "4c 89 74 24 28 48 8b 84 24 90 00 00 00 48 89 44 24 20 4c 8b ce 45 8b c4 49 8b d7 48 8b cd e8 ?? ?? ?? ?? 8b d8"_aob;
+    const auto ak_file_location_resolver_open_aob = "4c 89 74 24 28 48 8b 84 24 90 00 00 00 48 89 44 24 20 4c 8b ce 45 8b c4 49 8b d7 48 8b cd e8 ?? ?? ?? ?? 8b d8"_pattern;
 
 
     const auto config = get_config<ModLoaderConfig>();

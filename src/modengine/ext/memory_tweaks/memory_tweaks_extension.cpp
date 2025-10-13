@@ -40,11 +40,13 @@ uint64_t AllocationLimitLookupSekiro(uint32_t table_index, wchar_t* pool_name, u
     return AllocationLimitSecondaryLookup(pool_name, size);
 }
 
+using namespace util::scan_pattern_literals;
+
 void MemoryTweaksExtension::on_attach() {
     // expected: base + 0xeac240
-    const auto allocation_limit_lookup_ds3_aob = "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 49 8b c0 48 8b da 8b f9 45 33 db 4c 8d 15 ?? ?? ?? ?? 48 8d 35 ?? ?? ?? ?? 0f 1f 84 00 00 00 00 00 4d 8b 0a 4c 8b c3 4c 2b cb 0f 1f 80 00 00 00 00"_aob;
+    const auto allocation_limit_lookup_ds3_aob = "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 49 8b c0 48 8b da 8b f9 45 33 db 4c 8d 15 ?? ?? ?? ?? 48 8d 35 ?? ?? ?? ?? 0f 1f 84 00 00 00 00 00 4d 8b 0a 4c 8b c3 4c 2b cb 0f 1f 80 00 00 00 00"_pattern;
     // expected: base + 0x115cc20
-    const auto allocation_limit_lookup_sekiro_aob = "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 49 8b c0 8b f9 48 8b da 4c 8d 15 ?? ?? ?? ?? 45 33 db 48 8d 35 ?? ?? ?? ?? 0f 1f 84 00 00 00 00 00 4d 8b 0a 4c 8b c3 4c 2b cb 0f 1f 80 00 00 00 00"_aob;
+    const auto allocation_limit_lookup_sekiro_aob = "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 49 8b c0 8b f9 48 8b da 4c 8d 15 ?? ?? ?? ?? 45 33 db 48 8d 35 ?? ?? ?? ?? 0f 1f 84 00 00 00 00 00 4d 8b 0a 4c 8b c3 4c 2b cb 0f 1f 80 00 00 00 00"_pattern;
 
     if (const auto config = get_config<MemoryTweaksConfig>(); config) {
         for (auto& pool : config->pools) {

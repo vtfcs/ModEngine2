@@ -5,6 +5,40 @@
 
 namespace modengine::detail {
 
+template <typename First, typename ... Rest>
+constexpr auto concat(First&& first, Rest&& ... rest) {
+    auto ls = std::to_array(std::forward<First>(first));
+    if constexpr (sizeof...(Rest) > 0) {
+        auto rs = concat(std::forward<Rest>(rest)...);
+        constexpr auto res_size = std::tuple_size_v<decltype(ls)> + std::tuple_size_v<decltype(rs)> - 1;
+        std::array<char, res_size> res;
+        auto out = std::copy(ls.begin(), ls.end() - 1, res.begin());
+        std::copy(rs.begin(), rs.end(), out);
+        return res;
+    }
+    else {
+        return ls;
+    }
+}
+
+template <typename CharT, typename ... Arrays>
+constexpr auto concat_as(Arrays&& ... arrays) {
+    if constexpr (sizeof...(Arrays) > 0) {
+        auto base = concat(std::forward<Arrays>(arrays)...);
+        constexpr auto res_size = std::tuple_size_v<decltype(base)>;
+        std::array<CharT, res_size> res;
+        std::transform(base.begin(), base.end(), res.begin(), [](const char& ch) { return (CharT)ch; });
+        return res;
+    } else {
+        throw std::domain_error("Cannot concatenate empty list of strings");
+        return 0;
+    }
+}
+
+constexpr auto array_str_view(auto&& array) {
+    return std::basic_string_view { std::begin(array), std::end(array) - 1 };
+}
+
 template <typename CharT, template <typename> class ParseContext, template <typename, typename> class FormatContext, template <typename> class FormatFunctions, class FormatError>
 struct ScanPatternFormatter {
     enum Wildcard {
@@ -104,22 +138,20 @@ struct ScanPatternFormatter {
 
         constexpr auto&& wc_display = wc == DOT ? "." : (wc == STAR ? "*" : "?");
         constexpr auto&& hex_fmt = uc ? "X" : "x";
-        static constexpr auto single_fmt = std::string("{:1").append(hex_fmt).append("}");
 
-        static constexpr auto none_fmt = std::string { wc_display }.append(wc_display);
-        static constexpr auto hi_fmt = std::string { single_fmt }.append(wc_display);
-        static constexpr auto lo_fmt = std::string { wc_display }.append(single_fmt);
-        static constexpr auto both_fmt = std::string("{:02").append(hex_fmt).append("}");
+        static constexpr auto none_fmt = concat_as<CharT>(wc_display, wc_display);
+        static constexpr auto hi_fmt = concat_as<CharT>("{:1", hex_fmt, "}", wc_display);
+        static constexpr auto lo_fmt = concat_as<CharT>(wc_display, "{:1", hex_fmt, "}");
+        static constexpr auto both_fmt = concat_as<CharT>("{:02", hex_fmt, "}");
 
-        if (hi_wildcard && lo_wildcard) {
-            return ff::format_to(out, none_fmt);
-        } else if (hi_wildcard) {
-            return ff::format_to(out, lo_fmt, lo);
-        } else if (lo_wildcard) {
-            return ff::format_to(out, hi_fmt, hi);
-        } else {
-            return ff::format_to(out, both_fmt, hilo);
-        }
+        if (hi_wildcard && lo_wildcard)
+            return ff::format_to(out, array_str_view(none_fmt));
+        else if (hi_wildcard)
+            return ff::format_to(out, array_str_view(lo_fmt), lo);
+        else if (lo_wildcard)
+            return ff::format_to(out, array_str_view(hi_fmt), hi);
+        else
+            return ff::format_to(out, array_str_view(both_fmt), hilo);
     }
 
     using ComparableInputIterator = decltype(ScanPattern{}.view().begin());
@@ -127,9 +159,12 @@ struct ScanPatternFormatter {
     template <Wildcard wc, bool uc, bool cm>
     void format_symbol_seq_eval(auto out, const ComparableInputIterator seq_begin, int seq_size, bool& is_first) const {
         constexpr auto&& sep = []() -> auto&& { if constexpr (cm) return ", "; else return " "; }();
-        if (!is_first) {
-            ff::format_to(out, sep);
-        } else
+
+        static constexpr auto sep_display = concat_as<CharT>(sep);
+
+        if (!is_first)
+            ff::format_to(out, array_str_view(sep_display));
+        else
             is_first = false;
 
         const int apo_count = apostrophe_dist / 2;
@@ -140,7 +175,7 @@ struct ScanPatternFormatter {
         --i;
         for (; i > 0; --i) {
             if (display_apostrophe && (i % apo_count == 0)) {
-                ff::format_to(out, "'");
+                *out = (CharT)'\'';
             }
             format_symbol_eval<wc, uc>(out, seq_begin[i - 1]);
         }

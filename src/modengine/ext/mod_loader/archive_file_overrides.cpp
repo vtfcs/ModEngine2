@@ -99,8 +99,8 @@ void process_archive_path(wchar_t* raw_path, size_t raw_path_len)
     const auto archive_file = L"./" + path.substr(prefix_len);
     const auto archive_file_path = fs::path(archive_file).lexically_normal();
 
-    const auto& local_file_key = std::wstring(archive_file_path.native());
-    const auto& local_override = archive_override_paths.find(local_file_key);
+    const auto local_file_key = archive_file_path.native();
+    const auto local_override = archive_override_paths.find(local_file_key);
 
     fs::path override_path;
 
@@ -115,6 +115,7 @@ void process_archive_path(wchar_t* raw_path, size_t raw_path_len)
 
         override_path = *override;
         archive_override_paths[local_file_key] = override_path;
+        archive_override_paths.insert({ local_file_key, override_path });
 
         debug(L"Found override in {}", override_path.native());
     }
@@ -140,7 +141,7 @@ bool path_contains(const fs::path& root, const fs::path& filepath)
         return false;
     }
 
-    return std::equal(root.begin(), root.end(), filepath.begin(), [](fs::path a, fs::path b) {
+    return std::equal(root.begin(), root.end(), filepath.begin(), [](const fs::path& a, const fs::path& b) {
         return a.native().length() == b.native().length() && _wcsicmp(a.native().c_str(), b.native().c_str()) == 0;
     });
 }
@@ -166,7 +167,7 @@ HANDLE WINAPI tCreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwSh
                 override_path = find_override_file(relpath);
             }
 
-            file_override_paths[filename] = override_path;
+            file_override_paths.insert({ filename, override_path });
         }
 
         if (override_path) {

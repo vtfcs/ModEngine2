@@ -50,15 +50,9 @@ void ScriptHost::load_script(const fs::path& path)
 
     info(L"Loading script from {}", path.wstring());
 
-    loader_env["register_callback"] = [&](std::string name, sol::function fn) {
-        const ScriptCallback& callback = ScriptCallback {
-            fn,
-            path.wstring()
-        };
-
-        info(L"Registered {} callback for {}", std::wstring(name.begin(), name.end()), path.wstring());
-
-        m_script_callbacks.insert({ name, callback });
+    loader_env["register_callback"] = [pt = path, scb = &m_script_callbacks](std::string name, sol::function fn) {
+        info(L"Registered {} callback for {}", std::wstring(name.begin(), name.end()), pt.wstring());
+        scb->emplace(std::move(name), ScriptCallback { std::move(fn), std::move(pt) });
     };
 
     std::ifstream script_stream(path);
@@ -108,10 +102,8 @@ void ScriptHost::run_callbacks(const std::string& name)
 {
     std::shared_lock reader(m_script_lock);
 
-    for (auto& sc : m_script_callbacks) {
-        if (sc.first == name) {
-            sc.second.fn();
-        }
+    for (auto [it, end] = m_script_callbacks.equal_range(name); it != end; ++it) {
+        it->second.fn();
     }
 }
 

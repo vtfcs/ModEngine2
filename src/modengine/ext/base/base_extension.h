@@ -33,7 +33,7 @@ private:
 
     void panic_mode_patch();
 
-    std::function<void(IDXGISwapChain* swap_chain, UINT, UINT)> m_render_overlay_cb = [&](IDXGISwapChain* swap_chain, UINT, UINT) {
+    std::function<void(IDXGISwapChain* swap_chain, UINT, UINT)> m_render_overlay_cb = [](IDXGISwapChain* swap_chain, UINT, UINT) {
         mod_engine_global->get_overlay().render(swap_chain);
     };
 };

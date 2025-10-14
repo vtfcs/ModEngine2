@@ -5,13 +5,17 @@
 
 namespace modengine::detail {
 
-template <typename First, typename ... Rest>
+template <typename A>
+concept array_or_ref = std::is_bounded_array_v<std::remove_reference_t<A>>;
+
+template <array_or_ref First, array_or_ref ... Rest>
 constexpr auto concat(First&& first, Rest&& ... rest) {
     auto ls = std::to_array(std::forward<First>(first));
     if constexpr (sizeof...(Rest) > 0) {
         auto rs = concat(std::forward<Rest>(rest)...);
+        using Type = std::remove_all_extents_t<std::remove_cvref_t<First>>;
         constexpr auto res_size = std::tuple_size_v<decltype(ls)> + std::tuple_size_v<decltype(rs)> - 1;
-        std::array<char, res_size> res;
+        std::array<Type, res_size> res;
         auto out = std::copy(ls.begin(), ls.end() - 1, res.begin());
         std::copy(rs.begin(), rs.end(), out);
         return res;
@@ -21,21 +25,17 @@ constexpr auto concat(First&& first, Rest&& ... rest) {
     }
 }
 
-template <typename CharT, typename ... Arrays>
-constexpr auto concat_as(Arrays&& ... arrays) {
-    if constexpr (sizeof...(Arrays) > 0) {
-        auto base = concat(std::forward<Arrays>(arrays)...);
-        constexpr auto res_size = std::tuple_size_v<decltype(base)>;
-        std::array<CharT, res_size> res;
-        std::transform(base.begin(), base.end(), res.begin(), [](const char& ch) { return (CharT)ch; });
-        return res;
-    } else {
-        throw std::domain_error("Cannot concatenate empty list of strings");
-        return 0;
-    }
+template <typename CharT, array_or_ref ... Arrays>
+constexpr auto concat_as(Arrays&&... arrays) {
+    static_assert(sizeof...(Arrays) > 0, "Cannot concatenate empty list of strings");
+    auto base = concat(std::forward<Arrays>(arrays)...);
+    constexpr auto res_size = std::tuple_size_v<decltype(base)>;
+    std::array<CharT, res_size> res;
+    std::transform(base.begin(), base.end(), res.begin(), [](const auto& ch) { return (CharT)ch; });
+    return res;
 }
 
-constexpr auto array_str_view(auto&& array) {
+constexpr auto array_str_view(auto& array) {
     return std::basic_string_view { std::begin(array), std::end(array) - 1 };
 }
 

@@ -114,7 +114,6 @@ void process_archive_path(wchar_t* raw_path, size_t raw_path_len)
         }
 
         override_path = *override;
-        archive_override_paths[local_file_key] = override_path;
         archive_override_paths.insert({ local_file_key, override_path });
 
         debug(L"Found override in {}", override_path.native());

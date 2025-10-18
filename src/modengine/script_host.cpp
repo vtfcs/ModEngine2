@@ -56,10 +56,10 @@ void ScriptHost::load_script(const fs::path& path)
     };
 
     std::ifstream script_stream(path);
-    std::stringstream script_buffer;
+    std::ostringstream script_buffer;
     script_buffer << script_stream.rdbuf();
 
-    state.script(script_buffer.str(), loader_env);
+    state.script(script_buffer.view(), loader_env);
     m_script_update_times[path] = fs::last_write_time(path);
 }
 

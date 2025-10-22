@@ -69,21 +69,17 @@ void ModEngineExtensionConnectorV2::register_hook(GameType type, Hook<GenericFun
     }
 }
 
-void ModEngineExtensionConnectorV2::register_patch(GameType type, const Patch& patch, void (*callback)(uintptr_t, void*), void* payload) {
-    register_patch(type, patch, PatchFunction { callback, payload });
-}
-
-void ModEngineExtensionConnectorV2::register_scan(GameType type, const uint16_t* scan_pattern, int32_t num_symbols, void (*callback)(uintptr_t, void*), void* payload) {
-    register_scan(type, ScanPattern { scan_pattern, num_symbols }, ScanFunction { callback, payload });
-}
-
-void ModEngineExtensionConnectorV2::register_patch(GameType type, const Patch& patch, PatchFunction function) {
+void ModEngineExtensionConnectorV2::register_patch(GameType type, const Patch& patch, const PatchFunction& patch_function) {
     if (m_mod_engine->game_info().is_supported(type)) {
-        m_mod_engine->m_patches.install(patch, std::move(function));
+        m_mod_engine->m_patches.install(patch, patch_function);
     }
     else {
-        function.discard();
+        patch_function.discard();
     }
+}
+
+void ModEngineExtensionConnectorV2::register_scan(GameType type, const uint16_t* scan_pattern, int32_t num_symbols, const ScanFunction& scan_function) {
+    register_scan(type, ScanPattern { scan_pattern, num_symbols }, scan_function);
 }
 
 void ModEngineExtensionConnectorV2::register_scan(GameType type, ScanPattern pattern, ScanFunction function) {
@@ -129,40 +125,16 @@ static uintptr_t func_scan_follow(uintptr_t addr, int64_t offst, HookScanMode mo
 }
 
 void ModEngineExtension::register_scanned_hook(GameType type, Hook<GenericFunction>* hook, const ScanPattern& signature, int64_t offset, HookScanMode mode) {
-    auto payload = new std::tuple(m_ext_connector, hook, offset, mode);
-    using HookArgsPtr = decltype(payload);
-
-    auto callback = +[](uintptr_t addr, void* p) {
-        auto hook_args_ptr = reinterpret_cast<HookArgsPtr>(p);
-
-        if (addr) {
-            auto& [conn, hk, ofst, md] = *hook_args_ptr;
-            hk->original = (GenericFunction*)func_scan_follow(addr, ofst, md);
-            conn->register_hook(ALL, hk);
-        }
-
-        delete hook_args_ptr;
-    };
-
-    m_ext_connector->register_scan(type, signature, ScanFunction { callback, (void*)payload });
+    m_ext_connector->register_scan(type, signature, make_scan_function([conn = m_ext_connector, hk = hook, ofst = offset, md = mode](uintptr_t addr) {
+        hk->original = (GenericFunction*)func_scan_follow(addr, ofst, md);
+        conn->register_hook(ALL, hk);
+    }));
 }
 
 void ModEngineExtension::register_scanned_patch(GameType type, const ScanPattern& signature, int64_t offset, PatchFunction function, uint16_t patch_size, PatchMemoryType patch_mem_type) {
-    auto payload = new std::tuple(m_ext_connector, offset, function, patch_size, patch_mem_type);
-    using PatchArgsPtr = decltype(payload);
-
-    auto callback = +[](uintptr_t addr, void* p) {
-        auto patch_args_ptr = reinterpret_cast<PatchArgsPtr>(p);
-
-        if (addr) {
-            auto& [conn, ofst, fn, sz, tp] = *patch_args_ptr;
-            conn->register_patch(ALL, Patch { addr + ofst, sz, tp }, fn);
-        }
-
-        delete patch_args_ptr;
-    };
-
-    m_ext_connector->register_scan(type, signature, ScanFunction { callback, (void*)payload });
+    m_ext_connector->register_scan(type, signature, make_scan_function([conn = m_ext_connector, ofst = offset, fn = function, sz = patch_size, tp = patch_mem_type](uintptr_t addr) {
+        conn->register_patch(ALL, Patch { addr + ofst, sz, tp }, fn);
+    }));
 }
 
 }

@@ -21,6 +21,41 @@ struct PatchFunction {
     };
 };
 
+template <std::invocable<uintptr_t> F>
+    requires std::is_void_v<std::invoke_result_t<F, uintptr_t>>
+inline auto make_patch_function(F&& func) {
+    using C = std::decay_t<F>;
+
+    PatchFunction res{};
+
+    if constexpr (sizeof(C) <= sizeof(res.payload) && alignof(C) <= alignof(decltype(res.payload)) && std::is_trivially_copyable_v<C>) {
+        // this is probably not standard compliant lol
+        res.payload = nullptr;
+        new (&res.payload) C(std::forward<F>(func));
+        res.callback = +[](uintptr_t addr, void* p) {
+            uint8_t callable[sizeof(p)] = { 0 };
+            std::memcpy(&callable[0], &p, sizeof(p));
+            auto callable_ptr = reinterpret_cast<C*>(&callable[0]);
+            if (addr) {
+                std::invoke(*callable_ptr, addr);
+            }
+            std::destroy_at(callable_ptr);
+        };
+    }
+    else {
+        res.payload = new C(std::forward<F>(func));
+        res.callback = +[](uintptr_t addr, void* p) {
+            auto callable_ptr = reinterpret_cast<C*>(p);
+            if (addr) {
+                std::invoke(*callable_ptr, addr);
+            }
+            delete callable_ptr;
+        };
+    }
+
+    return res;
+}
+
 template <typename T, T ... values>
 inline auto replace_with_const_sequence() {
     auto callback = +[](uintptr_t addr, void*) {
@@ -37,7 +72,7 @@ template <auto value>
 inline auto replace_with_const() {
     auto callback = +[](uintptr_t addr, void*) {
         if (addr) {
-            auto val = value;
+            constexpr auto val = value;
             std::memcpy((void*)addr, &val, sizeof(val));
         }
     };
@@ -47,22 +82,9 @@ inline auto replace_with_const() {
 
 template <typename T>
 inline auto replace_with(T&& value) {
-    using ValT = std::remove_cvref_t<T>;
-    auto payload = new ValT(std::forward<T>(value));
-
-    using ValPtr = decltype(payload);
-
-    auto callback = +[](uintptr_t addr, void* p) {
-        auto val_ptr = reinterpret_cast<ValPtr>(p);
-
-        if (addr) {
-            std::memcpy((void*)addr, val_ptr, sizeof(T));
-        }
-
-        delete val_ptr;
-    };
-
-    return PatchFunction { callback, (void*)payload };
+    return make_patch_function([val = std::forward<T>(value)](uintptr_t addr) {
+        std::memcpy((void*)addr, &val, sizeof(val));
+    });
 }
 
 template <std::contiguous_iterator It>
@@ -73,21 +95,9 @@ inline auto replace_with(It first, It last) {
     auto input_ptr = new T[size];
     std::copy(first, last, input_ptr);
     
-    auto payload = new std::pair(input_ptr, size);
-    using DynArrayPtr = decltype(payload);
-
-    auto callback = +[](uintptr_t addr, void* p) {
-        auto dyn_array_ptr = reinterpret_cast<DynArrayPtr>(p);
-
-        if (addr) {
-            std::memcpy((void*)addr, dyn_array_ptr->first, sizeof(T) * dyn_array_ptr->second);
-        }
-
-        delete[] dyn_array_ptr->first;
-        delete dyn_array_ptr;
-    };
-
-    return PatchFunction { callback, (void*)payload };
+    return make_patch_function([input = std::unique_ptr<T[]>(input_ptr), sz = size](uintptr_t addr) {
+        std::memcpy((void*)addr, input.get(), sizeof(T) * sz);
+    });
 }
 
 template <typename T>

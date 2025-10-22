@@ -30,22 +30,18 @@ void ModEngineBaseExtension::panic_mode_patch() {
     // expected: base + 0x1777e10
     const auto read_panic_mode_aob = "48 89 5c 24 08 57 48 83 ec 70 8b 05 ?? ?? ?? ?? 49 8b d9 49 8b f8 83 f8 02 74 3b 44 8b ca 4c 8b c1 48 8d 15 ?? ?? ?? ?? b9 01 00 00 00 e8 ?? ?? ?? ?? 4c 8b c3 48 8b d7 b1 01 e8"_pattern;
 
-    auto callback = +[](uintptr_t addr, void* payload) {
-        if (addr) {
-            constexpr auto MOV_OPCODE_LENGTH = 2;
+    register_scan(DS3, read_panic_mode_aob, make_scan_function([ext = this](uintptr_t addr) {
+        constexpr auto MOV_OPCODE_LENGTH = 2;
 
-            debug("Following panic mode address");
-            // address ---> mov eax, [rip + panic_offset]
-            // 2 bytes mov, 4 bytes offset
-            // expected: base + 0x4658A18
-            const auto panic_mode_address = util::get_instruction_relative_address(addr + 0xA, MOV_OPCODE_LENGTH);
-            debug("Found address: {:#08x}", panic_mode_address);
+        debug("Following panic mode address");
+        // address ---> mov eax, [rip + panic_offset]
+        // 2 bytes mov, 4 bytes offset
+        // expected: base + 0x4658A18
+        const auto panic_mode_address = util::get_instruction_relative_address(addr + 0xA, MOV_OPCODE_LENGTH);
+        debug("Found address: {:#08x}", panic_mode_address);
 
-            reinterpret_cast<ModEngineBaseExtension*>(payload)->register_patch(ALL, panic_mode_address, replace_with_const<(uint32_t)0x02>(), 0x4, PATCH_MEM_DATA);
-        }
-    };
-
-    register_scan(DS3, read_panic_mode_aob, ScanFunction { callback, (void*)this });
+        ext->register_patch(ALL, panic_mode_address, replace_with_const<(uint32_t)0x02>(), 0x4, PATCH_MEM_DATA);
+    }));
 }
 
 

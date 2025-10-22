@@ -46,6 +46,40 @@ struct ScanFunction {
     }
 };
 
+template <std::invocable<uintptr_t> F>
+    requires std::is_void_v<std::invoke_result_t<F, uintptr_t>>
+inline auto make_scan_function(F&& func) {
+    using C = std::decay_t<F>;
+
+    ScanFunction res{};
+
+    if constexpr (sizeof(C) <= sizeof(res.payload) && alignof(C) <= alignof(decltype(res.payload)) && std::is_trivially_copyable_v<C>) {
+        // this is probably not standard compliant lol
+        res.payload = nullptr;
+        new (&res.payload) C(std::forward<F>(func));
+        res.callback = +[](uintptr_t addr, void* p) {
+            uint8_t callable[sizeof(p)] = { 0 };
+            std::memcpy(&callable[0], &p, sizeof(p));
+            auto callable_ptr = reinterpret_cast<C*>(&callable[0]);
+            if (addr) {
+                std::invoke(*callable_ptr, addr);
+            }
+            std::destroy_at(callable_ptr);
+        };
+    }
+    else {
+        res.payload = new C(std::forward<F>(func));
+        res.callback = +[](uintptr_t addr, void* p) {
+            auto callable_ptr = reinterpret_cast<C*>(p);
+            if (addr) {
+                std::invoke(*callable_ptr, addr);
+            }
+            delete callable_ptr;
+        };
+    }
+
+    return res;
+}
 
 template <void (&function)(uintptr_t)>
 struct LightScanFunction {

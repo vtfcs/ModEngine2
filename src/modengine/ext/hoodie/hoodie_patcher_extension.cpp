@@ -18,35 +18,21 @@ void HoodiePatcherExtension::debug_anim_speed_patches(bool player, bool enemy) {
     // expected: base + 0x8e1680
     const auto worldcharmandbg_set_aob = "48 8b c4 55 41 56 41 57 48 8d 68 a1 48 81 ec 00 01 00 00 48 c7 45 a7 fe ff ff ff 48 89 58 10 48 89 70 18 48 89 78 20 0f 29 70 d8 0f 29 78 c8 44 0f 29 40 b8 44 0f 29 48 a8 44 0f 29 50 98 44 0f 29 58 88 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 45 df 48 8b f1 48 8b 05 ?? ?? ?? ?? 48 85 c0 75 26 4c 8d 0d"_pattern;
 
-    auto payload = new std::tuple(this, player, enemy);
+    register_scan(DS3, worldcharmandbg_set_aob, make_scan_function([ext = this, ply = player, enm = enemy](uintptr_t addr) {
+        constexpr auto READ_ENEMY_SPEED_INST_OFFSET = 0x7aa;
+        constexpr auto MOV_OPCODE_LENGTH = 3;
 
-    using ArgsPtr = decltype(payload);
-
-    auto callback = +[](uintptr_t addr, void* p) {
-        auto args_ptr = reinterpret_cast<ArgsPtr>(p);
-
-        if (addr) {
-            constexpr auto READ_ENEMY_SPEED_INST_OFFSET = 0x7aa;
-            constexpr auto READ_PLAYER_SPEED_INST_OFFSET = 0x93a;
-            constexpr auto MOV_OPCODE_LENGTH = 3;
-
-            auto& [ext, ply, enm] = *args_ptr;
-
-            if (ply) {
-                const auto final_addr = util::get_instruction_relative_address(addr + READ_PLAYER_SPEED_INST_OFFSET, MOV_OPCODE_LENGTH);
-                ext->register_patch(ALL, final_addr, replace_with_const<(uint8_t)0x01>(), 0x1, PATCH_MEM_DATA);
+        const auto forward_addr = util::get_instruction_relative_address(addr + READ_ENEMY_SPEED_INST_OFFSET, MOV_OPCODE_LENGTH);
+        ext->register_patch(ALL, forward_addr, make_patch_function([pl = ply, en = enm](uintptr_t adr) {
+            constexpr auto DEBUG_ANIM_SPEED_E_TO_P_OFFSET = 4;
+            if (en) {
+                *reinterpret_cast<uint8_t*>(adr) = 1;
             }
-
-            if (enm) {
-                const auto final_addr = util::get_instruction_relative_address(addr + READ_ENEMY_SPEED_INST_OFFSET, MOV_OPCODE_LENGTH);
-                ext->register_patch(ALL, final_addr, replace_with_const<(uint8_t)0x01>(), 0x1, PATCH_MEM_DATA);
+            if (pl) {
+                *reinterpret_cast<uint8_t*>(adr + DEBUG_ANIM_SPEED_E_TO_P_OFFSET) = 1;
             }
-        }
-
-        delete args_ptr;
-    };
-
-    register_scan(DS3, worldcharmandbg_set_aob, ScanFunction { callback, (void*)payload });
+        }), 0x5, PATCH_MEM_DATA);
+    }));
 }
 
 

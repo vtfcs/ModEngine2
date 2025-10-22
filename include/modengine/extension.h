@@ -64,12 +64,11 @@ public:
     { }
 
     virtual void register_hook(GameType type, Hook<GenericFunction>* hook);
-    virtual void register_patch(GameType type, const Patch& patch, void (*callback)(uintptr_t, void*), void* payload);
-    virtual void register_scan(GameType type, const uint16_t* scan_pattern, int32_t num_symbols, void (*callback)(uintptr_t, void*), void* payload);
+    virtual void register_patch(GameType type, const Patch& patch, const PatchFunction& patch_function);
+    virtual void register_scan(GameType type, const uint16_t* scan_pattern, int32_t num_symbols, const ScanFunction& scan_function);
 
     // non virtual functions for built-in extensions
 
-    void register_patch(GameType type, const Patch& patch, PatchFunction function);
     void register_scan(GameType type, ScanPattern pattern, ScanFunction function);
 
     virtual void register_acquire_hook(GameType type, Hook<GenericFunction>* hook);
@@ -160,7 +159,7 @@ protected:
     }
 
     inline void register_patch(GameType type, uint64_t addr, PatchFunction function, uint16_t patch_size, PatchMemoryType patch_mem_type) {
-        m_ext_connector->register_patch(type, Patch { addr, patch_size, patch_mem_type }, function.callback, function.payload);
+        m_ext_connector->register_patch(type, Patch { addr, patch_size, patch_mem_type }, function);
     }
 
     inline void register_patch(GameType type, const ScanPattern& signature, int64_t offset, PatchFunction function, uint16_t patch_size, PatchMemoryType patch_mem_type) {

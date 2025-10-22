@@ -22,7 +22,7 @@ struct PatchFunction {
 };
 
 template <typename T, T ... values>
-inline auto replace_with_const() {
+inline auto replace_with_const_sequence() {
     auto callback = +[](uintptr_t addr, void*) {
         if (addr) {
             const auto arr = std::array { std::forward<T>(values)... };
@@ -33,9 +33,22 @@ inline auto replace_with_const() {
     return PatchFunction { callback, nullptr };
 }
 
+template <auto value>
+inline auto replace_with_const() {
+    auto callback = +[](uintptr_t addr, void*) {
+        if (addr) {
+            auto val = value;
+            std::memcpy((void*)addr, &val, sizeof(val));
+        }
+    };
+
+    return PatchFunction { callback, nullptr };
+}
+
 template <typename T>
-inline auto replace_with(const T& value) {
-    auto payload = new T(value);
+inline auto replace_with(T&& value) {
+    using ValT = std::remove_cvref_t<T>;
+    auto payload = new ValT(std::forward<T>(value));
 
     using ValPtr = decltype(payload);
 

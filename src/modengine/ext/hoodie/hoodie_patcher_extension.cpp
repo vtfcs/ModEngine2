@@ -34,12 +34,12 @@ void HoodiePatcherExtension::debug_anim_speed_patches(bool player, bool enemy) {
 
             if (ply) {
                 const auto final_addr = util::get_instruction_relative_address(addr + READ_PLAYER_SPEED_INST_OFFSET, MOV_OPCODE_LENGTH);
-                ext->register_patch(ALL, final_addr, replace_with_const<uint8_t, 0x01>(), 0x1, PATCH_MEM_DATA);
+                ext->register_patch(ALL, final_addr, replace_with_const<(uint8_t)0x01>(), 0x1, PATCH_MEM_DATA);
             }
 
             if (enm) {
                 const auto final_addr = util::get_instruction_relative_address(addr + READ_ENEMY_SPEED_INST_OFFSET, MOV_OPCODE_LENGTH);
-                ext->register_patch(ALL, final_addr, replace_with_const<uint8_t, 0x01>(), 0x1, PATCH_MEM_DATA);
+                ext->register_patch(ALL, final_addr, replace_with_const<(uint8_t)0x01>(), 0x1, PATCH_MEM_DATA);
             }
         }
 

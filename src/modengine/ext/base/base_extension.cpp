@@ -41,7 +41,7 @@ void ModEngineBaseExtension::panic_mode_patch() {
             const auto panic_mode_address = util::get_instruction_relative_address(addr + 0xA, MOV_OPCODE_LENGTH);
             debug("Found address: {:#08x}", panic_mode_address);
 
-            reinterpret_cast<ModEngineBaseExtension*>(payload)->register_patch(ALL, panic_mode_address, replace_with_const<uint32_t, 0x02>(), 0x4, PATCH_MEM_DATA);
+            reinterpret_cast<ModEngineBaseExtension*>(payload)->register_patch(ALL, panic_mode_address, replace_with_const<(uint32_t)0x02>(), 0x4, PATCH_MEM_DATA);
         }
     };
 
@@ -82,12 +82,12 @@ void ModEngineBaseExtension::on_attach() {
     register_patch(SEKIRO, allocator_table_sekiro_aob, 0, LightPatchFunction<increase_fmod_allocation_limits>{}, 88, PATCH_MEM_DATA);
 
     // nop call to SetUnhandledExceptionFilter
-    register_patch(DS3, exception_filter_aob, 0x0C, replace_with_const<uint8_t, 0x90, 0x90, 0x90, 0x90, 0x90>(), 5, PATCH_MEM_CODE);
+    register_patch(DS3, exception_filter_aob, 0x0C, replace_with_const_sequence<uint8_t, 0x90, 0x90, 0x90, 0x90, 0x90>(), 5, PATCH_MEM_CODE);
 
     // change panic mode to RAISE_EXCEPTION_ON_PANIC
     panic_mode_patch();
 
-    //register_patch(DS3, bonfire_sacrifice_aob, 0, replace_with_const<uint8_t, 0xC6, 0x41, 0x10, 0x01, 0x90, 0x90>(), 6, PATCH_MEM_CODE);
+    //register_patch(DS3, bonfire_sacrifice_aob, 0, replace_with_const_sequence<uint8_t, 0xC6, 0x41, 0x10, 0x01, 0x90, 0x90>(), 6, PATCH_MEM_CODE);
 
 // TODO: Make this a define based feature flag?
 #if 0

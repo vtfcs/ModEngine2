@@ -9,25 +9,7 @@
 using namespace spdlog;
 namespace modengine::ext {
 
-typedef HRESULT (__cdecl fnDirectInput8Create)(
-    HINSTANCE hinst,
-    DWORD dwVersion,
-    REFIID riidltf,
-    LPVOID* ppvOut,
-    LPUNKNOWN punkOuter);
-
-static auto hooked_DirectInput8Create = Hook<fnDirectInput8Create>();
 static long(__stdcall* original_D3D11Present)(IDXGISwapChain*, UINT, UINT) = nullptr;
-
-static HRESULT __cdecl tDirectInput8Create(
-    HINSTANCE hinst,
-    DWORD dwVersion,
-    REFIID riidltf,
-    LPVOID* ppvOut,
-    LPUNKNOWN punkOuter)
-{
-    return hooked_DirectInput8Create.original(hinst, dwVersion, riidltf, ppvOut, punkOuter);
-}
 
 static long __stdcall hooked_D3D11Present(IDXGISwapChain* swap_chain, UINT sync_interval, UINT flags)
 {
@@ -116,10 +98,6 @@ void ModEngineBaseExtension::on_attach() {
         info("Failed to initialize overlay hooks");
     }
 #endif
-
-    const auto dinput8_path = util::system_directory() / "dinput8.dll";
-
-    register_hook(ALL, &hooked_DirectInput8Create, dinput8_path.wstring(), "DirectInput8Create", tDirectInput8Create);
 
 #if 0
     lifecycle::on_frame.connect(m_render_overlay_cb);

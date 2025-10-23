@@ -1,4 +1,6 @@
 #pragma once
+
+#include <basetsd.h>
 #include "modengine/game_info.h"
 
 template <modengine::GameType t, typename T>

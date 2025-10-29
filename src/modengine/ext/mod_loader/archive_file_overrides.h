@@ -20,13 +20,6 @@ typedef struct
     UINT64 capacity;
 } dlstring_t;
 
-// String type used in Sekiro and Elden Ring
-typedef struct
-{
-    void* unk;
-    dlstring_t string;
-} dlstring_sekiro_t;
-
 typedef HANDLE(WINAPI fnCreateFileW)(LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
 
 void* __cdecl virtual_to_archive_path_ds3(DLString<modengine::GameType::DS3, wchar_t>* path, UINT64 p2, UINT64 p3, DLString<modengine::GameType::DS3, wchar_t>* p4, UINT64 p5, UINT64 p6);

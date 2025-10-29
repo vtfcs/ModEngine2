@@ -81,7 +81,7 @@ std::optional<std::wstring> normalize_filename(const std::wstring& path) {
     return std::nullopt;
 }
 
-Hook<decltype(ak_file_location_resolver_open)> hooked_ak_file_location_resolver_open = Hook<decltype(ak_file_location_resolver_open)>();
+Hook<decltype(ak_file_location_resolver_open)> hooked_ak_file_location_resolver_open = {};
 
 void* __cdecl ak_file_location_resolver_open(UINT64 p1, wchar_t* path, AKOpenMode openMode, UINT64 p4, UINT64 p5, UINT64 p6)
 {

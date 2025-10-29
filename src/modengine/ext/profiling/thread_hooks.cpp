@@ -8,7 +8,7 @@ namespace modengine::ext {
 static constexpr ptrdiff_t HARD_OFFSET_THREAD_HANDLER = 0x17FD480;
 
 using namespace spdlog;
-Hook<fnDLThreadHandler> hooked_DLThreadHandler = Hook<fnDLThreadHandler>(util::rva2addr(HARD_OFFSET_THREAD_HANDLER), tDLThreadHandler);
+Hook<fnDLThreadHandler> hooked_DLThreadHandler = { util::rva2addr(HARD_OFFSET_THREAD_HANDLER), tDLThreadHandler };
 
 INT __cdecl tDLThreadHandler(DLThread* thread)
 {

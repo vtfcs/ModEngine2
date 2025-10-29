@@ -32,15 +32,15 @@ static fs::path game_path;
 typedef int(WINAPI fnEntry)(void);
 
 std::shared_ptr<ModEngine> modengine::mod_engine_global;
-auto hooked_entrypoint = Hook<fnEntry>();
-HookSet entry_hook_set;
+static auto hooked_entrypoint = Hook<fnEntry>();
+static HookSet entry_hook_set;
 
 std::shared_ptr<MemoryScanner> modengine::memory_scanner_global;
 
 
 using SteamAPIInit_t = bool __cdecl();
 
-Hook<SteamAPIInit_t> hooked_steam_init;
+static auto hooked_steam_init = Hook<SteamAPIInit_t>();
 
 
 static constexpr DWORD MAX_PATH_NULL = MAX_PATH + 1;

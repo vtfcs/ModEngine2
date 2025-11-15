@@ -44,11 +44,8 @@ void HoodiePatcherExtension::on_attach()
 
         int mhko = config->maximum_hk_objects;
 
-        if (mhko != HoodiePatcherConfig::DEFAULT_MAX_HK_OBJECTS) {
-
-            auto buf = std::bit_cast<std::array<uint8_t, sizeof(mhko)>>(mhko);
-
-            register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(buf), 0x04, PATCH_MEM_CODE);
+        if (mhko > HoodiePatcherConfig::DEFAULT_MAX_HK_OBJECTS) {
+            register_patch(DS3, read_max_hkobjects_aob, 0x01, replace_with(mhko), 0x04, PATCH_MEM_CODE);
         }
 
         debug_anim_speed_patches(config->enable_debug_anim_speed_player, config->enable_debug_anim_speed_enemy);

@@ -21,8 +21,8 @@ struct PatchFunction {
     };
 };
 
-template <std::invocable<uintptr_t> F>
-    requires std::is_void_v<std::invoke_result_t<F, uintptr_t>>
+template <typename F>
+    requires std::is_invocable_r_v<void, F, uintptr_t>
 inline auto make_patch_function(F&& func) {
     using C = std::decay_t<F>;
 
@@ -60,7 +60,7 @@ template <typename T, T ... values>
 inline auto replace_with_const_sequence() {
     auto callback = +[](uintptr_t addr, void*) {
         if (addr) {
-            const auto arr = std::array { std::forward<T>(values)... };
+            constexpr auto arr = std::array { std::forward<T>(values)... };
             std::memcpy((void*)addr, arr.data(), sizeof(T) * arr.size());
         }
     };

@@ -46,8 +46,8 @@ struct ScanFunction {
     }
 };
 
-template <std::invocable<uintptr_t> F>
-    requires std::is_void_v<std::invoke_result_t<F, uintptr_t>>
+template <typename F>
+    requires std::is_invocable_r_v<void, F, uintptr_t>
 inline auto make_scan_function(F&& func) {
     using C = std::decay_t<F>;
 
